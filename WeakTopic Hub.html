@@ -1,0 +1,2738 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WeakTopic Hub — Smart Study & Revision</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            brand: { 50: '#EEF2FF', 100: '#E0E7FF', 500: '#6366F1', 600: '#4F46E5', 700: '#4338CA' },
+            emerald: { 50: '#ECFDF5', 500: '#10B981', 600: '#059669' },
+            amber: { 50: '#FFFBEB', 500: '#F59E0B', 600: '#D97706' },
+            rose: { 50: '#FFF1F2', 500: '#EF4444', 600: '#E11D48' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-app: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --border-color: #E2E8F0;
+    }
+    html.dark {
+      --bg-app: #0B1120;
+      --bg-card: #1E293B;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --border-color: #334155;
+    }
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .card-surface {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Smooth 3D Flashcard Flip */
+    .perspective { perspective: 1000px; }
+    .flip-inner {
+      transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-inner.is-flipped { transform: rotateY(180deg); }
+    .flip-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-back { transform: rotateY(180deg); }
+    /* Safe bottom padding for mobile nav */
+    @media (max-width: 767px) {
+      .main-content { padding-bottom: 5.5rem; }
+    }
+    .modal-backdrop {
+      animation: fadeIn 0.18s ease-out;
+    }
+    .modal-sheet {
+      animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .toast-anim { animation: toastIn 0.2s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen antialiased transition-colors duration-200">
+
+  <!-- App Shell -->
+  <div class="flex min-h-screen">
+    <!-- Desktop Sidebar -->
+    <aside class="hidden md:flex md:flex-col md:w-64 md:fixed md:inset-y-0 card-surface border-r z-30">
+      <div class="p-5 flex items-center gap-3 border-b" style="border-color: var(--border-color)">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm font-bold text-lg">W</div>
+        <div>
+          <h1 class="font-bold text-base leading-tight">WeakTopic Hub</h1>
+          <p class="text-xs" style="color: var(--text-muted)">Smart Study & Revision</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-3 space-y-1.5" id="desktopNav">
+        <button data-nav="home" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+          <span>Folders & Home</span>
+        </button>
+        <button data-nav="add" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span>Add Weak Topic</span>
+        </button>
+        <button data-nav="quiz" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Quiz & Mistakes</span>
+        </button>
+        <button data-nav="revision" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Revision & Backup</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t space-y-2.5" style="border-color: var(--border-color)">
+        <button onclick="openGlobalSearch()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <svg class="w-4 h-4 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <span>Search All Notes...</span>
+        </button>
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-medium" style="color: var(--text-muted)">Dark Mode</span>
+          <button onclick="toggleTheme()" id="themeToggleDesktop" class="w-11 h-6 rounded-full bg-slate-300 dark:bg-brand-600 relative transition-colors p-0.5">
+            <span class="block w-5 h-5 rounded-full bg-white shadow transform transition-transform dark:translate-x-5"></span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 md:ml-64 flex flex-col min-h-screen w-full">
+      <!-- Mobile Header -->
+      <header class="md:hidden sticky top-0 z-20 card-surface border-b px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5" onclick="navigate('home')">
+          <div class="w-8 h-8 rounded-lg bg-brand-600 text-white flex items-center justify-center font-bold text-sm">W</div>
+          <div>
+            <h1 class="font-bold text-sm leading-tight">WeakTopic Hub</h1>
+            <p class="text-[11px]" style="color: var(--text-muted)" id="mobileHeaderSubtitle">Study Smart</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="openGlobalSearch()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Search">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </button>
+          <button onclick="toggleTheme()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Toggle theme">
+            <svg id="themeIconSun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <svg id="themeIconMoon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic Content Container -->
+      <main id="appMain" class="main-content flex-1 p-4 md:p-6 lg:p-8 max-w-5xl w-full mx-auto">
+        <!-- Rendered by JS -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 card-surface border-t px-2 pt-1.5 pb-2 grid grid-cols-4 gap-1 shadow-lg">
+    <button data-nav="home" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+      <span>Folders</span>
+    </button>
+    <button data-nav="add" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+      <span>Add Topic</span>
+    </button>
+    <button data-nav="quiz" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span>Quiz</span>
+    </button>
+    <button data-nav="revision" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span>Revision</span>
+    </button>
+  </nav>
+
+  <!-- Modal Root -->
+  <div id="modalRoot"></div>
+
+  <!-- Toast Root -->
+  <div id="toastRoot" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-[92%] max-w-sm"></div>
+
+  <script>
+    /*************************************************************************
+     * WEAKTOPIC HUB — COMPLETE SINGLE-FILE APPLICATION
+     * Storage: IndexedDB (with graceful localStorage fallback)
+     * AI Engine: Gemini API (multimodal + strict JSON) with offline fallbacks
+     *************************************************************************/
+
+    // ---------- SAFE UTILITIES ----------
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function addDaysISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function isDue(dateStr) {
+      if (!dateStr) return true;
+      return dateStr <= todayISO();
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return 'Today';
+      if (dateStr === todayISO()) return 'Today';
+      if (dateStr < todayISO()) return 'Overdue';
+      const d = new Date(dateStr + 'T00:00:00');
+      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    }
+
+    function copyText(text, successMsg = 'Copied to clipboard!') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('Copy failed — please select manually', 'error');
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const root = document.getElementById('toastRoot');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-600 text-white',
+        info: 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-anim px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium text-center pointer-events-auto ${colors[type] || colors.info}`;
+      el.textContent = message;
+      root.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function parseJsonFromAI(rawText) {
+      if (!rawText) throw new Error('Empty response from AI');
+      let cleaned = rawText.trim();
+      // Remove ```json ... ``` fences if present
+      cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      try {
+        return JSON.parse(cleaned);
+      } catch (e) {
+        // Attempt to extract first JSON object or array
+        const objMatch = cleaned.match(/\{[\s\S]*\}/);
+        const arrMatch = cleaned.match(/\[[\s\S]*\]/);
+        const candidate = objMatch ? objMatch[0] : (arrMatch ? arrMatch[0] : null);
+        if (candidate) return JSON.parse(candidate);
+        throw new Error('Could not parse valid JSON from AI output.');
+      }
+    }
+
+    // ---------- CONSTANTS ----------
+    const FOLDER_COLORS = ['#4F46E5', '#10B981', '#F59E0B', '#EF4444', '#0EA5E9', '#8B5CF6', '#EC4899', '#14B8A6'];
+    const FOLDER_EMOJIS = ['📘', '📐', '🌍', '🧪', '📜', '💻', '🧠', '🎯', '⚡', '📝', '🔬', '🏛️'];
+    const MISTAKE_TAGS = ['Rule Confusion', 'Formula Forgot', 'Calculation Slip', 'Silly Read', 'Fact Mix-up'];
+
+    // ---------- INDEXEDDB + LOCALSTORAGE FALLBACK ----------
+    const DB_NAME = 'WeakTopicHubDB_v1';
+    const DB_VERSION = 1;
+    let idbInstance = null;
+
+    const Storage = {
+      async init() {
+        return new Promise((resolve) => {
+          if (!('indexedDB' in window)) return resolve(false);
+          try {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains('kv')) {
+                db.createObjectStore('kv');
+              }
+            };
+            req.onsuccess = (e) => { idbInstance = e.target.result; resolve(true); };
+            req.onerror = () => resolve(false);
+          } catch (err) {
+            resolve(false);
+          }
+        });
+      },
+      async get(key) {
+        if (idbInstance) {
+          return new Promise((resolve) => {
+            try {
+              const tx = idbInstance.transaction('kv', 'readonly');
+              const req = tx.objectStore('kv').get(key);
+              req.onsuccess = () => resolve(req.result ?? null);
+              req.onerror = () => resolve(this._lsGet(key));
+            } catch { resolve(this._lsGet(key)); }
+          });
+        }
+        return this._lsGet(key);
+      },
+      async set(key, value) {
+        if (idbInstance) {
+          return new Promise((resolve) => {
+            try {
+              const tx = idbInstance.transaction('kv', 'readwrite');
+              tx.objectStore('kv').put(value, key);
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = () => resolve(this._lsSet(key, value));
+            } catch { resolve(this._lsSet(key, value)); }
+          });
+        }
+        return this._lsSet(key, value);
+      },
+      _lsGet(key) {
+        try {
+          const v = localStorage.getItem('wth_' + key);
+          return v ? JSON.parse(v) : null;
+        } catch { return null; }
+      },
+      _lsSet(key, val) {
+        try {
+          localStorage.setItem('wth_' + key, JSON.stringify(val));
+          return true;
+        } catch { return false; }
+      }
+    };
+
+    // ---------- APP STATE ----------
+    let state = {
+      folders: [],
+      topics: [],
+      quizzes: [],
+      mistakes: [],
+      meta: {
+        theme: 'light',
+        streak: 1,
+        lastStudyDate: todayISO(),
+        totalQuizAnswered: 0,
+        totalQuizCorrect: 0
+      },
+      // Navigation & UI state
+      route: 'home',          // 'home' | 'folder' | 'topic' | 'add' | 'quiz' | 'revision'
+      selectedFolderId: null,
+      selectedTopicId: null,
+      folderSearch: '',
+      folderFilter: 'all',    // all | weak | learning | strong | due | pinned
+      folderSort: 'weakest',  // weakest | due | newest | mistakes
+      // Add Studio temporary state
+      addMode: 'photo',       // photo | text | manual
+      addDraft: null,         // editable preview object
+      addImageDataUrl: null,
+      addRawText: '',
+      addLoading: false,
+      addErrorBanner: null,
+      // Quiz temporary state
+      quizMode: 'setup',      // setup | running | result | history
+      activeQuiz: null,
+      quizIndex: 0,
+      quizAnswers: [],        // { selected, isCorrect, mistakeTag }
+      quizTimerSec: 0,
+      quizTimerInterval: null,
+      // Flashcard temporary state
+      flashcards: [],
+      fcIndex: 0,
+      fcFlipped: false,
+      fcActive: false
+    };
+
+    // ---------- STARTER DEMO DATA ----------
+    function createStarterData() {
+      const engId = 'fld_english';
+      const mathId = 'fld_math';
+      const gsId = 'fld_gs';
+      const today = todayISO();
+
+      const folders = [
+        { id: engId, name: 'English', emoji: '📘', color: '#4F46E5', createdAt: today },
+        { id: mathId, name: 'Mathematics', emoji: '📐', color: '#10B981', createdAt: today },
+        { id: gsId, name: 'General Studies', emoji: '🌍', color: '#F59E0B', createdAt: today }
+      ];
+
+      const topics = [
+        {
+          id: 'top_eng_1',
+          folderId: engId,
+          title: 'Fixed Prepositions Confusion (Sample)',
+          subtopic: 'Grammar / Error Spotting',
+          status: 'weak',
+          pinned: true,
+          verified: true,
+          mistakeCount: 2,
+          mistakeTags: ['Rule Confusion'],
+          nextReviewDate: today,
+          lastRevisedAt: null,
+          createdAt: today,
+          simpleSummary: 'Kuch verbs aur adjectives ke saath hamesha ek fix preposition lagti hai. Hinglish translation se guess karne par exam mein galat ho jata hai — inhe direct pair ke roop mein yaad rakho.',
+          keyPoints: [
+            'Insist ON doing something (not "for" or "to")',
+            'Abstain FROM + V-ing / noun (e.g., abstain from smoking)',
+            'Good AT a subject/skill, Bad AT a skill (not "in")',
+            'Prefer A TO B (never use "than" with prefer)'
+          ],
+          rulesOrFormulas: [
+            'Prefer / Senior / Junior / Superior / Inferior + TO (Never THAN)',
+            'Refrain / Abstain / Prevent / Prohibit + FROM + V-ing'
+          ],
+          commonMistakes: [
+            'Writing "I am good in English" instead of "good AT English".',
+            'Writing "He prefers tea than coffee" instead of "prefers tea TO coffee".',
+            'Adding "for" after "discuss", "order", or "comprise" in active voice.'
+          ],
+          examples: [
+            'Correct: She insisted ON paying the bill.',
+            'Correct: He is senior TO me by two years.',
+            'Correct: The committee comprises five members. (No "of" in active voice)'
+          ],
+          memoryTrick: 'I-S-A-P Pair Rule: Insist-ON, Senior-TO, Abstain-FROM, Good-AT.',
+          flashcards: [
+            { front: 'Prefer ke saath kya lagta hai: "to" ya "than"?', back: 'Hamesha TO (e.g., prefer tea to coffee).' },
+            { front: 'Correct preposition: "He is good ___ Maths."', back: 'AT (good at Maths, not in Maths).' }
+          ],
+          uncertaintyNote: '',
+          originalText: 'Sample editable topic: Fixed Prepositions confusion for SSC/competitive exams.',
+          photoDataUrl: null
+        },
+        {
+          id: 'top_math_1',
+          folderId: mathId,
+          title: 'Triangle Similarity Shortcut (Sample)',
+          subtopic: 'Geometry / Triangles',
+          status: 'learning',
+          pinned: false,
+          verified: true,
+          mistakeCount: 1,
+          mistakeTags: ['Formula Forgot'],
+          nextReviewDate: addDaysISO(1),
+          lastRevisedAt: today,
+          createdAt: today,
+          simpleSummary: 'Do triangles agar similar (shape same, size alag) hon, to unke corresponding sides ka ratio equal hota hai, aur Area ka ratio sides ke square ke barabar hota hai.',
+          keyPoints: [
+            'Similarity tests: AA (Angle-Angle), SAS, SSS',
+            'Perimeter ratio = Side ratio = Altitude ratio = Median ratio',
+            'Area ratio = (Side ratio)²'
+          ],
+          rulesOrFormulas: [
+            'If ΔABC ~ ΔPQR, then AB/PQ = BC/QR = AC/PR = k',
+            'Area(ΔABC) / Area(ΔPQR) = (AB/PQ)² = k²'
+          ],
+          commonMistakes: [
+            'Side ratio ko direct Area ratio samajh lena (square karna bhool jana).',
+            'Vertex order mismatch karna — ΔABC ~ ΔPQR mein AB ke saath PQ hi lenge.'
+          ],
+          examples: [
+            'If side ratio is 2:3, then Perimeter ratio = 2:3, Area ratio = 4:9.',
+            'If Area ratio is 25:49, then Side ratio = √25 : √49 = 5:7.'
+          ],
+          memoryTrick: '1D (Side/Perimeter) = k, 2D (Area) = k².',
+          flashcards: [
+            { front: 'Agar do similar triangles ki side ratio 3:4 hai, to Area ratio kya hoga?', back: '9:16 (kyunki Area ratio = Side ratio²).' },
+            { front: 'Similar triangles ka perimeter ratio kiske barabar hota hai?', back: 'Corresponding side ratio (k) ke barabar.' }
+          ],
+          uncertaintyNote: '',
+          originalText: 'Sample editable topic: Triangle similarity area and perimeter ratio shortcut.',
+          photoDataUrl: null
+        },
+        {
+          id: 'top_gs_1',
+          folderId: gsId,
+          title: 'National Waterways Quick Facts (Sample)',
+          subtopic: 'Indian Geography / Transport',
+          status: 'weak',
+          pinned: false,
+          verified: true,
+          mistakeCount: 1,
+          mistakeTags: ['Fact Mix-up'],
+          nextReviewDate: today,
+          lastRevisedAt: null,
+          createdAt: today,
+          simpleSummary: 'Bharat ke mukhya National Waterways (NW) rivers aur routes ko direct sequence mein yaad rakhna exam ke liye bahut zaroori hai.',
+          keyPoints: [
+            'NW-1: Prayagraj to Haldia (Ganga-Bhagirathi-Hooghly river) — Longest (1620 km)',
+            'NW-2: Sadiya to Dhubri (Brahmaputra river, Assam)',
+            'NW-3: Kottapuram to Kollam (West Coast Canal, Kerala)'
+          ],
+          rulesOrFormulas: [
+            'NW-1 → Ganga (UP-Bihar-JH-WB)',
+            'NW-2 → Brahmaputra (Assam)',
+            'NW-3 → Kerala (West Coast Canal)'
+          ],
+          commonMistakes: [
+            'NW-1 aur NW-2 ke rivers mix kar dena (Ganga vs Brahmaputra).',
+            'NW-1 ko Varanasi se start maanna — actually Prayagraj to Haldia hai.'
+          ],
+          examples: [
+            'Question: Longest National Waterway of India? Answer: NW-1 (Prayagraj–Haldia).'
+          ],
+          memoryTrick: '1-Ganga (Prayagraj), 2-Brahmaputra (Assam), 3-Kerala (Kollam).',
+          flashcards: [
+            { front: 'NW-1 kis river par hai aur kahan se kahan tak?', back: 'Ganga river — Prayagraj se Haldia (1620 km).' },
+            { front: 'NW-2 kis state aur river se juda hai?', back: 'Assam — Brahmaputra river (Sadiya to Dhubri).' }
+          ],
+          uncertaintyNote: '',
+          originalText: 'Sample editable topic: NW-1, NW-2, NW-3 quick facts for GS.',
+          photoDataUrl: null
+        }
+      ];
+
+      return { folders, topics, quizzes: [], mistakes: [] };
+    }
+
+    async function persistAll() {
+      await Promise.all([
+        Storage.set('folders', state.folders),
+        Storage.set('topics', state.topics),
+        Storage.set('quizzes', state.quizzes),
+        Storage.set('mistakes', state.mistakes),
+        Storage.set('meta', state.meta)
+      ]);
+    }
+
+    function updateStreak() {
+      const today = todayISO();
+      if (state.meta.lastStudyDate === today) return;
+      const yesterday = addDaysISO(-1);
+      if (state.meta.lastStudyDate === yesterday) {
+        state.meta.streak = (state.meta.streak || 0) + 1;
+      } else {
+        state.meta.streak = 1;
+      }
+      state.meta.lastStudyDate = today;
+      Storage.set('meta', state.meta);
+    }
+
+    // ---------- THEME ----------
+    function applyTheme() {
+      const isDark = state.meta.theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+    }
+
+    function toggleTheme() {
+      state.meta.theme = state.meta.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      Storage.set('meta', state.meta);
+    }
+
+    // ---------- NAVIGATION ----------
+    function navigate(route, opts = {}) {
+      if (state.quizTimerInterval && route !== 'quiz') {
+        clearInterval(state.quizTimerInterval);
+        state.quizTimerInterval = null;
+      }
+      state.route = route;
+      if (opts.folderId !== undefined) state.selectedFolderId = opts.folderId;
+      if (opts.topicId !== undefined) state.selectedTopicId = opts.topicId;
+      if (route === 'add' && !state.addDraft && opts.resetAdd) {
+        state.addMode = 'photo';
+        state.addImageDataUrl = null;
+        state.addRawText = '';
+        state.addErrorBanner = null;
+      }
+      updateNavHighlight();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateNavHighlight() {
+      const activeTab = (state.route === 'folder' || state.route === 'topic') ? 'home' : state.route;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.nav === activeTab;
+        btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+          isActive
+            ? 'bg-brand-50 text-brand-700 dark:bg-brand-600/20 dark:text-brand-100 font-semibold'
+            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+        }`;
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const isActive = btn.dataset.nav === activeTab;
+        btn.className = `mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition ${
+          isActive
+            ? 'text-brand-600 dark:text-indigo-400 bg-brand-50 dark:bg-indigo-950/60 font-semibold'
+            : 'text-slate-500 dark:text-slate-400'
+        }`;
+      });
+      const subMap = {
+        home: 'Subject Folders',
+        folder: 'Folder Topics',
+        topic: 'Topic Reader',
+        add: 'Add Weak Topic',
+        quiz: 'Quiz & Mistakes',
+        revision: 'Revision & Backup'
+      };
+      const subEl = document.getElementById('mobileHeaderSubtitle');
+      if (subEl) subEl.textContent = subMap[state.route] || 'Study Smart';
+    }
+
+    // ---------- MODAL HELPERS ----------
+    function closeModal() {
+      document.getElementById('modalRoot').innerHTML = '';
+    }
+
+    function openModal(html, maxWidth = 'max-w-lg') {
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="modal-backdrop fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end md:items-center justify-center p-0 md:p-4" onclick="if(event.target===this) closeModal()">
+          <div class="modal-sheet card-surface w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-t-2xl md:rounded-2xl shadow-2xl p-5">
+            ${html}
+          </div>
+        </div>
+      `;
+    }
+
+    function confirmAction(title, message, onConfirmLabel, onConfirmCallback, danger = true) {
+      window._pendingConfirm = onConfirmCallback;
+      openModal(`
+        <h3 class="text-lg font-bold mb-2">${escapeHtml(title)}</h3>
+        <p class="text-sm mb-5" style="color: var(--text-muted)">${escapeHtml(message)}</p>
+        <div class="flex gap-2.5 justify-end">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">Cancel</button>
+          <button onclick="closeModal(); window._pendingConfirm && window._pendingConfirm();" class="px-4 py-2 rounded-xl text-sm font-semibold text-white ${danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-brand-600 hover:bg-brand-700'}">${escapeHtml(onConfirmLabel)}</button>
+        </div>
+      `, 'max-w-sm');
+    }
+
+    // ---------- GEMINI API HELPER ----------
+    function getApiKey() {
+      try {
+        return (localStorage.getItem('wth_gemini_api_key') || '').trim();
+      } catch { return ''; }
+    }
+
+    async function callGeminiAPI({ parts, systemInstruction, responseSchema = null }) {
+      const apiKey = getApiKey();
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const payload = {
+        contents: [{ role: 'user', parts }],
+        generationConfig: {
+          temperature: 0.25,
+          ...(responseSchema ? { responseMimeType: 'application/json', responseSchema } : {})
+        }
+      };
+      if (systemInstruction) {
+        payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+      }
+
+      const maxRetries = 2;
+      let lastErr = null;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) {
+            const errText = await res.text().catch(() => '');
+            throw new Error(`API status ${res.status}${errText ? ': ' + errText.slice(0, 120) : ''}`);
+          }
+          const data = await res.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) throw new Error('No content returned by Gemini API.');
+          return text;
+        } catch (err) {
+          lastErr = err;
+          if (attempt < maxRetries) {
+            await new Promise(r => setTimeout(r, 800 * Math.pow(2, attempt)));
+          }
+        }
+      }
+      throw lastErr || new Error('Gemini API call failed.');
+    }
+
+    // ---------- LOCAL SMART FORMATTER (OFFLINE FALLBACK) ----------
+    function localSmartFormat(rawText, folderName = 'General') {
+      const lines = (rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const title = lines[0] ? lines[0].replace(/^#+\s*/, '').slice(0, 70) : `New ${folderName} Weak Topic`;
+      const keyPoints = [];
+      const rulesOrFormulas = [];
+      const commonMistakes = [];
+      const examples = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        const clean = lines[i].replace(/^[-*•\d.)]+\s*/, '').trim();
+        if (!clean) continue;
+        const low = clean.toLowerCase();
+        if (low.includes('formula') || low.includes('rule') || clean.includes('=') || low.includes('shortcut')) {
+          rulesOrFormulas.push(clean);
+        } else if (low.includes('mistake') || low.includes('trap') || low.includes('avoid') || low.includes('never') || low.includes('wrong')) {
+          commonMistakes.push(clean);
+        } else if (low.includes('example') || low.includes('e.g.') || low.includes('eg:')) {
+          examples.push(clean);
+        } else {
+          keyPoints.push(clean);
+        }
+      }
+      if (keyPoints.length === 0 && lines.length > 0) {
+        keyPoints.push(lines.join(' ').slice(0, 220));
+      }
+      return {
+        title,
+        subtopic: '',
+        simpleSummary: keyPoints[0] || 'Yahan topic ka simple summary edit karke likhein.',
+        keyPoints: keyPoints.length ? keyPoints : ['Key point yahan add karein'],
+        rulesOrFormulas,
+        commonMistakes,
+        examples,
+        memoryTrick: '',
+        flashcards: [{ front: `${title} ka main point kya hai?`, back: keyPoints[0] || '' }],
+        uncertaintyNote: 'Structured using offline Local Smart Formatter — please review and refine any section before saving.'
+      };
+    }
+
+    // ---------- IMAGE COMPRESSION ----------
+    function compressImageFile(file, maxWidth = 1024, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read image file'));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image file'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ---------- QUIZ QUALITY AUDIT ----------
+    function auditQuestions(questions = []) {
+      const seenStems = new Set();
+      let passedCount = 0;
+      const audited = questions.map((q) => {
+        const issues = [];
+        const stem = (q.question || '').trim();
+        const opts = Array.isArray(q.options) ? q.options.map(o => String(o || '').trim()) : [];
+        const uniqueOpts = new Set(opts.map(o => o.toLowerCase()));
+        const correctIdx = Number(q.correctIndex);
+        const exp = (q.explanation || '').trim();
+
+        if (!stem) issues.push('Empty question');
+        else if (seenStems.has(stem.toLowerCase())) issues.push('Duplicate question stem');
+        seenStems.add(stem.toLowerCase());
+
+        if (opts.length !== 4) issues.push('Must have exactly 4 options');
+        if (opts.some(o => !o)) issues.push('Blank option found');
+        if (uniqueOpts.size !== opts.length) issues.push('Duplicate options');
+        if (!Number.isInteger(correctIdx) || correctIdx < 0 || correctIdx > 3) issues.push('Invalid answer key');
+        if (!exp) issues.push('Missing explanation');
+
+        if (issues.length === 0) passedCount++;
+        return { ...q, options: opts, correctIndex: Number.isInteger(correctIdx) ? correctIdx : 0, _auditIssues: issues };
+      });
+      return { audited, passedCount, total: audited.length };
+    }
+
+    // ---------- MAIN RENDER DISPATCH ----------
+    function render() {
+      const main = document.getElementById('appMain');
+      if (state.route === 'home') renderHome(main);
+      else if (state.route === 'folder') renderFolderView(main);
+      else if (state.route === 'topic') renderTopicReader(main);
+      else if (state.route === 'add') renderAddStudio(main);
+      else if (state.route === 'quiz') renderQuizView(main);
+      else if (state.route === 'revision') renderRevisionView(main);
+    }
+
+    // ---------- 1. HOME & FOLDERS VIEW ----------
+    function renderHome(main) {
+      const total = state.topics.length;
+      const weak = state.topics.filter(t => t.status === 'weak').length;
+      const learning = state.topics.filter(t => t.status === 'learning').length;
+      const strong = state.topics.filter(t => t.status === 'strong').length;
+      const due = state.topics.filter(t => isDue(t.nextReviewDate)).length;
+      const acc = state.meta.totalQuizAnswered > 0
+        ? Math.round((state.meta.totalQuizCorrect / state.meta.totalQuizAnswered) * 100)
+        : 0;
+      const wPct = total ? Math.round((weak / total) * 100) : 0;
+      const lPct = total ? Math.round((learning / total) * 100) : 0;
+      const sPct = total ? Math.round((strong / total) * 100) : 0;
+
+      main.innerHTML = `
+        <div class="space-y-6">
+          <!-- Top Greeting -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-extrabold tracking-tight">Study Dashboard</h2>
+              <p class="text-sm" style="color: var(--text-muted)">Apne weak topics ko organize aur master karein</p>
+            </div>
+            <button onclick="openFolderModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition">
+              <span>+ New Folder</span>
+            </button>
+          </div>
+
+          <!-- Compact Stats Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div class="card-surface rounded-2xl p-3.5">
+              <p class="text-[11px] font-medium uppercase tracking-wide" style="color: var(--text-muted)">Total Topics</p>
+              <p class="text-2xl font-extrabold mt-1">${total}</p>
+            </div>
+            <div class="card-surface rounded-2xl p-3.5 border-l-4 border-l-rose-500">
+              <p class="text-[11px] font-medium uppercase tracking-wide text-rose-600 dark:text-rose-400">Weak</p>
+              <p class="text-2xl font-extrabold mt-1 text-rose-600 dark:text-rose-400">${weak}</p>
+            </div>
+            <div class="card-surface rounded-2xl p-3.5 border-l-4 border-l-amber-500">
+              <p class="text-[11px] font-medium uppercase tracking-wide text-amber-600 dark:text-amber-400">Due Today</p>
+              <p class="text-2xl font-extrabold mt-1 text-amber-600 dark:text-amber-400">${due}</p>
+            </div>
+            <div class="card-surface rounded-2xl p-3.5">
+              <p class="text-[11px] font-medium uppercase tracking-wide" style="color: var(--text-muted)">Quiz Accuracy</p>
+              <p class="text-2xl font-extrabold mt-1 text-brand-600 dark:text-indigo-400">${acc}%</p>
+            </div>
+            <div class="card-surface rounded-2xl p-3.5 col-span-2 sm:col-span-1">
+              <p class="text-[11px] font-medium uppercase tracking-wide" style="color: var(--text-muted)">Study Streak</p>
+              <p class="text-2xl font-extrabold mt-1">🔥 ${state.meta.streak || 1}d</p>
+            </div>
+          </div>
+
+          <!-- Mastery Distribution Bar -->
+          <div class="card-surface rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs font-semibold mb-2">
+              <span>Mastery Distribution</span>
+              <span style="color: var(--text-muted)">${strong} Strong • ${learning} Learning • ${weak} Weak</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden flex">
+              ${total === 0 ? '' : `
+                <div style="width:${wPct}%" class="bg-rose-500 h-full transition-all" title="Weak ${wPct}%"></div>
+                <div style="width:${lPct}%" class="bg-amber-500 h-full transition-all" title="Learning ${lPct}%"></div>
+                <div style="width:${sPct}%" class="bg-emerald-500 h-full transition-all" title="Strong ${sPct}%"></div>
+              `}
+            </div>
+          </div>
+
+          <!-- Quick Action Banner -->
+          ${due > 0 ? `
+            <div class="rounded-2xl p-4 bg-gradient-to-r from-brand-600 to-indigo-500 text-white flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div>
+                <p class="font-bold text-sm">⚡ ${due} topic${due > 1 ? 's' : ''} aaj revision ke liye due hain</p>
+                <p class="text-xs text-indigo-100 mt-0.5">5-minute quick revision se retention strong rakho.</p>
+              </div>
+              <button onclick="navigate('revision')" class="px-4 py-2 rounded-xl bg-white text-brand-700 font-semibold text-xs hover:bg-indigo-50 transition">Start Revision →</button>
+            </div>
+          ` : ''}
+
+          <!-- Subject Folders Grid -->
+          <div>
+            <h3 class="text-base font-bold mb-3">Subject Folders (${state.folders.length})</h3>
+            ${state.folders.length === 0 ? `
+              <div class="card-surface rounded-2xl p-8 text-center">
+                <p class="text-sm mb-3" style="color: var(--text-muted)">Abhi koi folder nahi hai. Apna pehla subject folder banayein!</p>
+                <button onclick="openFolderModal()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold">+ Create Folder</button>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                ${state.folders.map(f => {
+                  const fTopics = state.topics.filter(t => t.folderId === f.id);
+                  const fWeak = fTopics.filter(t => t.status === 'weak').length;
+                  const fDue = fTopics.filter(t => isDue(t.nextReviewDate)).length;
+                  const fStrong = fTopics.filter(t => t.status === 'strong').length;
+                  const progress = fTopics.length ? Math.round((fStrong / fTopics.length) * 100) : 0;
+                  return `
+                    <div class="card-surface rounded-2xl p-4 hover:shadow-md transition cursor-pointer group flex flex-col justify-between" onclick="navigate('folder', { folderId: '${escapeHtml(f.id)}' })">
+                      <div>
+                        <div class="flex items-start justify-between gap-2 mb-3">
+                          <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-xl flex items-center justify-center text-2xl shrink-0" style="background-color: ${escapeHtml(f.color)}20">${escapeHtml(f.emoji)}</div>
+                            <div>
+                              <h4 class="font-bold text-base group-hover:text-brand-600 dark:group-hover:text-indigo-400 transition">${escapeHtml(f.name)}</h4>
+                              <p class="text-xs" style="color: var(--text-muted)">${fTopics.length} topic${fTopics.length !== 1 ? 's' : ''}</p>
+                            </div>
+                          </div>
+                          <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                            <button onclick="openFolderModal('${escapeHtml(f.id)}')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500" title="Edit folder">
+                              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                            </button>
+                            <button onclick="deleteFolder('${escapeHtml(f.id)}')" class="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-500" title="Delete folder">
+                              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            </button>
+                          </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 mb-3">
+                          ${fWeak ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300">${fWeak} Weak</span>` : ''}
+                          ${fDue ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300">${fDue} Due</span>` : ''}
+                          ${!fWeak && !fDue && fTopics.length ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300">All Caught Up</span>` : ''}
+                        </div>
+                      </div>
+                      <div>
+                        <div class="flex justify-between text-[11px] mb-1" style="color: var(--text-muted)">
+                          <span>Mastery</span>
+                          <span>${progress}%</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                          <div class="h-full rounded-full transition-all" style="width:${progress}%; background-color:${escapeHtml(f.color)}"></div>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function openFolderModal(editId = null) {
+      const folder = editId ? state.folders.find(f => f.id === editId) : null;
+      const selEmoji = folder?.emoji || '📘';
+      const selColor = folder?.color || '#4F46E5';
+      openModal(`
+        <h3 class="text-lg font-bold mb-4">${folder ? 'Edit Subject Folder' : 'New Subject Folder'}</h3>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Folder Name</label>
+            <input id="fldNameInput" type="text" value="${escapeHtml(folder?.name || '')}" placeholder="e.g., Reasoning, Science, Polity" class="w-full px-3.5 py-2.5 rounded-xl border bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" style="border-color: var(--border-color)" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Pick Emoji</label>
+            <div class="flex flex-wrap gap-2" id="emojiPicker">
+              ${FOLDER_EMOJIS.map(em => `
+                <button type="button" data-emoji="${em}" onclick="selectModalEmoji(this)" class="w-10 h-10 rounded-xl text-xl flex items-center justify-center border ${em === selEmoji ? 'border-brand-600 bg-brand-50 dark:bg-indigo-950/60' : ''}" style="border-color: ${em === selEmoji ? '#4F46E5' : 'var(--border-color)'}">${em}</button>
+              `).join('')}
+            </div>
+            <input type="hidden" id="fldEmojiInput" value="${escapeHtml(selEmoji)}" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Color Theme</label>
+            <div class="flex flex-wrap gap-2.5" id="colorPicker">
+              ${FOLDER_COLORS.map(col => `
+                <button type="button" data-color="${col}" onclick="selectModalColor(this)" class="w-8 h-8 rounded-full border-2 ${col === selColor ? 'scale-110 border-slate-900 dark:border-white' : 'border-transparent'}" style="background-color:${col}"></button>
+              `).join('')}
+            </div>
+            <input type="hidden" id="fldColorInput" value="${escapeHtml(selColor)}" />
+          </div>
+          <div class="flex gap-2 justify-end pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800">Cancel</button>
+            <button onclick="saveFolder('${escapeHtml(editId || '')}')" class="px-5 py-2 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white">Save Folder</button>
+          </div>
+        </div>
+      `);
+      setTimeout(() => document.getElementById('fldNameInput')?.focus(), 80);
+    }
+
+    function selectModalEmoji(btn) {
+      document.getElementById('fldEmojiInput').value = btn.dataset.emoji;
+      document.querySelectorAll('#emojiPicker button').forEach(b => {
+        const active = b === btn;
+        b.style.borderColor = active ? '#4F46E5' : 'var(--border-color)';
+        b.classList.toggle('bg-brand-50', active);
+      });
+    }
+
+    function selectModalColor(btn) {
+      document.getElementById('fldColorInput').value = btn.dataset.color;
+      document.querySelectorAll('#colorPicker button').forEach(b => {
+        b.className = `w-8 h-8 rounded-full border-2 ${b === btn ? 'scale-110 border-slate-900 dark:border-white' : 'border-transparent'}`;
+      });
+    }
+
+    async function saveFolder(editId) {
+      const name = document.getElementById('fldNameInput').value.trim();
+      const emoji = document.getElementById('fldEmojiInput').value;
+      const color = document.getElementById('fldColorInput').value;
+      if (!name) return showToast('Please enter a folder name', 'warning');
+
+      if (editId) {
+        const f = state.folders.find(x => x.id === editId);
+        if (f) { f.name = name; f.emoji = emoji; f.color = color; }
+        showToast('Folder updated!', 'success');
+      } else {
+        state.folders.push({ id: uid('fld'), name, emoji, color, createdAt: todayISO() });
+        showToast('New folder created!', 'success');
+      }
+      await Storage.set('folders', state.folders);
+      closeModal();
+      render();
+    }
+
+    function deleteFolder(id) {
+      const f = state.folders.find(x => x.id === id);
+      if (!f) return;
+      const count = state.topics.filter(t => t.folderId === id).length;
+      confirmAction(
+        `Delete "${f.name}"?`,
+        count > 0
+          ? `Is folder mein ${count} topic(s) hain. Delete karne par saare topics bhi delete ho jayenge.`
+          : 'Kya aap is empty folder ko delete karna chahte hain?',
+        'Delete',
+        async () => {
+          state.folders = state.folders.filter(x => x.id !== id);
+          state.topics = state.topics.filter(t => t.folderId !== id);
+          await persistAll();
+          showToast('Folder deleted', 'info');
+          if (state.route === 'folder') navigate('home');
+          else render();
+        }
+      );
+    }
+
+    // ---------- 2. FOLDER TOPIC LIST VIEW ----------
+    function renderFolderView(main) {
+      const folder = state.folders.find(f => f.id === state.selectedFolderId);
+      if (!folder) return navigate('home');
+
+      let topics = state.topics.filter(t => t.folderId === folder.id);
+
+      // Search
+      if (state.folderSearch.trim()) {
+        const q = state.folderSearch.toLowerCase();
+        topics = topics.filter(t =>
+          (t.title || '').toLowerCase().includes(q) ||
+          (t.subtopic || '').toLowerCase().includes(q) ||
+          (t.simpleSummary || '').toLowerCase().includes(q) ||
+          (t.keyPoints || []).some(p => p.toLowerCase().includes(q))
+        );
+      }
+
+      // Filter
+      if (state.folderFilter === 'weak') topics = topics.filter(t => t.status === 'weak');
+      else if (state.folderFilter === 'learning') topics = topics.filter(t => t.status === 'learning');
+      else if (state.folderFilter === 'strong') topics = topics.filter(t => t.status === 'strong');
+      else if (state.folderFilter === 'due') topics = topics.filter(t => isDue(t.nextReviewDate));
+      else if (state.folderFilter === 'pinned') topics = topics.filter(t => t.pinned);
+
+      // Sort
+      const statusRank = { weak: 0, learning: 1, strong: 2 };
+      topics.sort((a, b) => {
+        if (state.folderSort === 'weakest') return (statusRank[a.status] ?? 1) - (statusRank[b.status] ?? 1);
+        if (state.folderSort === 'due') return (a.nextReviewDate || '').localeCompare(b.nextReviewDate || '');
+        if (state.folderSort === 'mistakes') return (b.mistakeCount || 0) - (a.mistakeCount || 0);
+        return (b.createdAt || '').localeCompare(a.createdAt || '');
+      });
+
+      main.innerHTML = `
+        <div class="space-y-4">
+          <!-- Header -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <button onclick="navigate('home')" class="p-2 rounded-xl card-surface hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Back">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-2xl" style="background-color:${escapeHtml(folder.color)}20">${escapeHtml(folder.emoji)}</div>
+              <div>
+                <h2 class="text-xl font-extrabold leading-tight">${escapeHtml(folder.name)}</h2>
+                <p class="text-xs" style="color: var(--text-muted)">${topics.length} topic${topics.length !== 1 ? 's' : ''} shown</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="startQuickFolderQuiz('${escapeHtml(folder.id)}')" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Folder Quiz</button>
+              <button onclick="startFolderFlashcards('${escapeHtml(folder.id)}')" class="px-3.5 py-2 rounded-xl card-surface text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">Flashcards</button>
+              <button onclick="state.selectedFolderId='${escapeHtml(folder.id)}'; navigate('add', { resetAdd: true })" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">+ Add Topic</button>
+            </div>
+          </div>
+
+          <!-- Search + Sort -->
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input type="text" value="${escapeHtml(state.folderSearch)}" oninput="state.folderSearch=this.value; render();" placeholder="Search topics, rules, formulas..." class="flex-1 px-3.5 py-2.5 rounded-xl card-surface text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <select onchange="state.folderSort=this.value; render();" class="px-3.5 py-2.5 rounded-xl card-surface text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="weakest" ${state.folderSort === 'weakest' ? 'selected' : ''}>Sort: Weakest First</option>
+              <option value="due" ${state.folderSort === 'due' ? 'selected' : ''}>Sort: Due Soon</option>
+              <option value="mistakes" ${state.folderSort === 'mistakes' ? 'selected' : ''}>Sort: Most Mistakes</option>
+              <option value="newest" ${state.folderSort === 'newest' ? 'selected' : ''}>Sort: Newest</option>
+            </select>
+          </div>
+
+          <!-- Filter Pills -->
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${['all', 'weak', 'learning', 'strong', 'due', 'pinned'].map(f => {
+              const active = state.folderFilter === f;
+              return `<button onclick="state.folderFilter='${f}'; render();" class="px-3.5 py-1.5 rounded-full text-xs font-semibold capitalize shrink-0 transition ${
+                active ? 'bg-brand-600 text-white' : 'card-surface hover:bg-slate-100 dark:hover:bg-slate-800'
+              }">${f}</button>`;
+            }).join('')}
+          </div>
+
+          <!-- Topics List -->
+          ${topics.length === 0 ? `
+            <div class="card-surface rounded-2xl p-8 text-center">
+              <p class="text-sm mb-3" style="color: var(--text-muted)">Is filter mein koi topic nahi mila.</p>
+              <button onclick="state.folderFilter='all'; state.folderSearch=''; render();" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-semibold">Reset Filters</button>
+            </div>
+          ` : `
+            <div class="space-y-3">
+              ${topics.map(t => renderTopicCard(t)).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function statusBadge(status) {
+      if (status === 'strong') return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Strong</span>`;
+      if (status === 'learning') return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">Learning</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">Weak</span>`;
+    }
+
+    function renderTopicCard(t) {
+      const due = isDue(t.nextReviewDate);
+      return `
+        <div onclick="navigate('topic', { topicId: '${escapeHtml(t.id)}' })" class="card-surface rounded-2xl p-4 hover:shadow-md transition cursor-pointer">
+          <div class="flex items-start justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              ${t.pinned ? '<span title="Pinned">📌</span>' : ''}
+              <h4 class="font-bold text-sm md:text-base">${escapeHtml(t.title)}</h4>
+              ${t.verified ? '<span class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold" title="Proofread & Verified">✓ Verified</span>' : ''}
+            </div>
+            ${statusBadge(t.status)}
+          </div>
+          ${t.subtopic ? `<p class="text-xs font-medium mb-1.5 text-brand-600 dark:text-indigo-400">${escapeHtml(t.subtopic)}</p>` : ''}
+          <p class="text-xs md:text-sm line-clamp-2 mb-3" style="color: var(--text-muted)">${escapeHtml(t.simpleSummary || '')}</p>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]" style="color: var(--text-muted)">
+            <div class="flex items-center gap-2">
+              <span class="${due ? 'text-amber-600 dark:text-amber-400 font-semibold' : ''}">Review: ${formatShortDate(t.nextReviewDate)}</span>
+              <span>•</span>
+              <span>Mistakes: ${t.mistakeCount || 0}</span>
+            </div>
+            <span class="font-semibold text-brand-600 dark:text-indigo-400">Open →</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // ---------- 3. TOPIC READER & FULL EDIT MODE ----------
+    function renderTopicReader(main) {
+      const topic = state.topics.find(t => t.id === state.selectedTopicId);
+      if (!topic) return navigate('home');
+      const folder = state.folders.find(f => f.id === topic.folderId);
+
+      main.innerHTML = `
+        <div class="space-y-4">
+          <!-- Top Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button onclick="navigate('folder', { folderId: '${escapeHtml(topic.folderId)}' })" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl card-surface text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">
+              ← Back to ${escapeHtml(folder?.name || 'Folder')}
+            </button>
+            <div class="flex items-center gap-1.5">
+              <button onclick="togglePinTopic('${escapeHtml(topic.id)}')" class="p-2 rounded-xl card-surface text-sm" title="Pin">${topic.pinned ? '📌' : '📍'}</button>
+              <button onclick="openEditTopicModal('${escapeHtml(topic.id)}')" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Edit Topic</button>
+              <button onclick="deleteTopic('${escapeHtml(topic.id)}')" class="p-2 rounded-xl card-surface text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50" title="Delete">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Title Card -->
+          <div class="card-surface rounded-2xl p-5">
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              ${statusBadge(topic.status)}
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800">Next Review: ${formatShortDate(topic.nextReviewDate)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800">Mistakes: ${topic.mistakeCount || 0}</span>
+              <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer ml-auto">
+                <input type="checkbox" ${topic.verified ? 'checked' : ''} onchange="toggleVerified('${escapeHtml(topic.id)}', this.checked)" class="w-4 h-4 rounded accent-emerald-600" />
+                <span class="${topic.verified ? 'text-emerald-600 dark:text-emerald-400' : ''}">Proofread / Verified</span>
+              </label>
+            </div>
+            <h2 class="text-xl md:text-2xl font-extrabold">${escapeHtml(topic.title)}</h2>
+            ${topic.subtopic ? `<p class="text-xs font-semibold text-brand-600 dark:text-indigo-400 mt-1">${escapeHtml(topic.subtopic)}</p>` : ''}
+
+            ${topic.uncertaintyNote ? `
+              <div class="mt-3 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
+                <strong>⚠️ Double-Check Note:</strong> ${escapeHtml(topic.uncertaintyNote)}
+              </div>
+            ` : ''}
+
+            <!-- Quick Actions -->
+            <div class="flex flex-wrap gap-2 mt-4">
+              <button onclick="markRevised('${escapeHtml(topic.id)}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">✓ Mark Revised</button>
+              <button onclick="startSingleTopicQuiz('${escapeHtml(topic.id)}')" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Quiz This Topic</button>
+              <button onclick="startSingleTopicFlashcards('${escapeHtml(topic.id)}')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold">Flashcards</button>
+              <button onclick="copyTopicMarkdown('${escapeHtml(topic.id)}')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold">Copy Markdown</button>
+            </div>
+          </div>
+
+          <!-- Simple Summary -->
+          <div class="card-surface rounded-2xl p-5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-indigo-400 mb-2">Aasaan Bhasha Mein (Simple Summary)</h3>
+            <p class="text-sm md:text-base leading-relaxed">${escapeHtml(topic.simpleSummary || 'No summary yet.')}</p>
+          </div>
+
+          <!-- Rules / Formulas -->
+          ${(topic.rulesOrFormulas || []).length ? `
+            <div class="rounded-2xl p-5 bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/70">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-indigo-300 mb-2.5">📐 Rules / Formulas / Shortcuts</h3>
+              <ul class="space-y-2">
+                ${topic.rulesOrFormulas.map(r => `<li class="text-sm font-semibold flex gap-2"><span class="text-brand-600">•</span><span>${escapeHtml(r)}</span></li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+
+          <!-- Key Points -->
+          ${(topic.keyPoints || []).length ? `
+            <div class="card-surface rounded-2xl p-5">
+              <h3 class="text-xs font-bold uppercase tracking-wider mb-2.5" style="color: var(--text-muted)">Key Points</h3>
+              <ul class="space-y-2">
+                ${topic.keyPoints.map(p => `<li class="text-sm flex gap-2"><span class="text-emerald-500 font-bold">✓</span><span>${escapeHtml(p)}</span></li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+
+          <!-- Common Mistakes -->
+          ${(topic.commonMistakes || []).length ? `
+            <div class="rounded-2xl p-5 bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 mb-2.5">⚠️ Common Mistakes / Exam Traps</h3>
+              <ul class="space-y-2">
+                ${topic.commonMistakes.map(m => `<li class="text-sm flex gap-2"><span class="text-rose-600 font-bold">!</span><span>${escapeHtml(m)}</span></li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+
+          <!-- Examples -->
+          ${(topic.examples || []).length ? `
+            <div class="card-surface rounded-2xl p-5">
+              <h3 class="text-xs font-bold uppercase tracking-wider mb-2.5" style="color: var(--text-muted)">Worked Examples</h3>
+              <ul class="space-y-2">
+                ${topic.examples.map(ex => `<li class="text-sm p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">${escapeHtml(ex)}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+
+          <!-- Memory Trick -->
+          ${topic.memoryTrick ? `
+            <div class="rounded-2xl p-5 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 mb-1.5">💡 Memory Trick</h3>
+              <p class="text-sm font-semibold">${escapeHtml(topic.memoryTrick)}</p>
+            </div>
+          ` : ''}
+
+          <!-- Mistake Pattern Tags -->
+          <div class="card-surface rounded-2xl p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider mb-2.5" style="color: var(--text-muted)">Tag Your Mistake Pattern</h3>
+            <div class="flex flex-wrap gap-2">
+              ${MISTAKE_TAGS.map(tag => {
+                const active = (topic.mistakeTags || []).includes(tag);
+                return `<button onclick="toggleMistakeTag('${escapeHtml(topic.id)}', '${escapeHtml(tag)}')" class="px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+                  active ? 'bg-rose-600 text-white border-rose-600' : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                }" style="${active ? '' : 'border-color: var(--border-color)'}">${escapeHtml(tag)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Collapsible Source Text / Photo -->
+          ${(topic.originalText || topic.photoDataUrl) ? `
+            <details class="card-surface rounded-2xl p-4">
+              <summary class="text-xs font-bold uppercase tracking-wider cursor-pointer" style="color: var(--text-muted)">Original Source / Photo</summary>
+              <div class="mt-3 space-y-3">
+                ${topic.photoDataUrl ? `<img src="${topic.photoDataUrl}" alt="Source note photo" class="max-h-80 rounded-xl border object-contain" />` : ''}
+                ${topic.originalText ? `<pre class="text-xs whitespace-pre-wrap p-3 rounded-xl bg-slate-50 dark:bg-slate-800">${escapeHtml(topic.originalText)}</pre>` : ''}
+              </div>
+            </details>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    async function togglePinTopic(id) {
+      const t = state.topics.find(x => x.id === id);
+      if (!t) return;
+      t.pinned = !t.pinned;
+      await Storage.set('topics', state.topics);
+      showToast(t.pinned ? 'Topic pinned' : 'Unpinned', 'info');
+      render();
+    }
+
+    async function toggleVerified(id, val) {
+      const t = state.topics.find(x => x.id === id);
+      if (!t) return;
+      t.verified = !!val;
+      await Storage.set('topics', state.topics);
+      showToast(t.verified ? 'Marked as Verified ✓' : 'Unmarked verified', 'success');
+      render();
+    }
+
+    async function toggleMistakeTag(id, tag) {
+      const t = state.topics.find(x => x.id === id);
+      if (!t) return;
+      t.mistakeTags = t.mistakeTags || [];
+      if (t.mistakeTags.includes(tag)) {
+        t.mistakeTags = t.mistakeTags.filter(x => x !== tag);
+      } else {
+        t.mistakeTags.push(tag);
+      }
+      await Storage.set('topics', state.topics);
+      render();
+    }
+
+    async function markRevised(id) {
+      const t = state.topics.find(x => x.id === id);
+      if (!t) return;
+      const days = t.status === 'strong' ? 7 : (t.status === 'learning' ? 3 : 1);
+      t.nextReviewDate = addDaysISO(days);
+      t.lastRevisedAt = todayISO();
+      updateStreak();
+      await Storage.set('topics', state.topics);
+      showToast(`Revised! Next review in +${days} day${days > 1 ? 's' : ''}.`, 'success');
+      render();
+    }
+
+    function deleteTopic(id) {
+      const t = state.topics.find(x => x.id === id);
+      if (!t) return;
+      confirmAction('Delete Topic?', `"${t.title}" permanently delete ho jayega.`, 'Delete', async () => {
+        const fldId = t.folderId;
+        state.topics = state.topics.filter(x => x.id !== id);
+        await Storage.set('topics', state.topics);
+        showToast('Topic deleted', 'info');
+        navigate('folder', { folderId: fldId });
+      });
+    }
+
+    function copyTopicMarkdown(id) {
+      const t = state.topics.find(x => x.id === id);
+      if (!t) return;
+      const md = [
+        `# ${t.title}`,
+        t.subtopic ? `**Subtopic:** ${t.subtopic}` : '',
+        `**Status:** ${t.status.toUpperCase()} | **Verified:** ${t.verified ? 'Yes' : 'No'}`,
+        '',
+        `## Simple Summary`,
+        t.simpleSummary || '',
+        '',
+        (t.rulesOrFormulas || []).length ? `## Rules / Formulas\n${t.rulesOrFormulas.map(r => `- ${r}`).join('\n')}` : '',
+        (t.keyPoints || []).length ? `## Key Points\n${t.keyPoints.map(p => `- ${p}`).join('\n')}` : '',
+        (t.commonMistakes || []).length ? `## Common Mistakes\n${t.commonMistakes.map(m => `- ${m}`).join('\n')}` : '',
+        (t.examples || []).length ? `## Examples\n${t.examples.map(e => `- ${e}`).join('\n')}` : '',
+        t.memoryTrick ? `## Memory Trick\n${t.memoryTrick}` : ''
+      ].filter(Boolean).join('\n');
+      copyText(md, 'Markdown notes copied!');
+    }
+
+    function openEditTopicModal(topicId) {
+      const t = state.topics.find(x => x.id === topicId);
+      if (!t) return;
+      openModal(`
+        <h3 class="text-lg font-bold mb-4">Edit Weak Topic</h3>
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Title</label>
+            <input id="etTitle" type="text" value="${escapeHtml(t.title)}" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Folder</label>
+              <select id="etFolder" class="w-full px-3 py-2 rounded-xl border card-surface" style="border-color: var(--border-color)">
+                ${state.folders.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === t.folderId ? 'selected' : ''}>${escapeHtml(f.emoji)} ${escapeHtml(f.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Status</label>
+              <select id="etStatus" class="w-full px-3 py-2 rounded-xl border card-surface" style="border-color: var(--border-color)">
+                <option value="weak" ${t.status === 'weak' ? 'selected' : ''}>Weak</option>
+                <option value="learning" ${t.status === 'learning' ? 'selected' : ''}>Learning</option>
+                <option value="strong" ${t.status === 'strong' ? 'selected' : ''}>Strong</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Subtopic / Tag</label>
+            <input id="etSubtopic" type="text" value="${escapeHtml(t.subtopic || '')}" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Simple Summary</label>
+            <textarea id="etSummary" rows="3" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)">${escapeHtml(t.simpleSummary || '')}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Key Points (one per line)</label>
+            <textarea id="etKeyPoints" rows="3" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)">${escapeHtml((t.keyPoints || []).join('\n'))}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Rules / Formulas / Shortcuts (one per line)</label>
+            <textarea id="etRules" rows="2" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)">${escapeHtml((t.rulesOrFormulas || []).join('\n'))}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Common Mistakes / Traps (one per line)</label>
+            <textarea id="etMistakes" rows="2" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)">${escapeHtml((t.commonMistakes || []).join('\n'))}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Examples (one per line)</label>
+            <textarea id="etExamples" rows="2" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)">${escapeHtml((t.examples || []).join('\n'))}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Memory Trick</label>
+            <input id="etTrick" type="text" value="${escapeHtml(t.memoryTrick || '')}" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)" />
+          </div>
+          <div class="flex gap-2 justify-end pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800">Cancel</button>
+            <button onclick="saveEditedTopic('${escapeHtml(t.id)}')" class="px-5 py-2 rounded-xl text-sm font-semibold bg-brand-600 text-white">Save Changes</button>
+          </div>
+        </div>
+      `, 'max-w-2xl');
+    }
+
+    async function saveEditedTopic(id) {
+      const t = state.topics.find(x => x.id === id);
+      if (!t) return;
+      const toLines = (elId) => document.getElementById(elId).value.split('\n').map(l => l.trim()).filter(Boolean);
+      t.title = document.getElementById('etTitle').value.trim() || t.title;
+      t.folderId = document.getElementById('etFolder').value;
+      t.status = document.getElementById('etStatus').value;
+      t.subtopic = document.getElementById('etSubtopic').value.trim();
+      t.simpleSummary = document.getElementById('etSummary').value.trim();
+      t.keyPoints = toLines('etKeyPoints');
+      t.rulesOrFormulas = toLines('etRules');
+      t.commonMistakes = toLines('etMistakes');
+      t.examples = toLines('etExamples');
+      t.memoryTrick = document.getElementById('etTrick').value.trim();
+      await Storage.set('topics', state.topics);
+      closeModal();
+      showToast('Topic updated!', 'success');
+      render();
+    }
+
+    // ---------- 4. ADD & AUTO-STRUCTURE STUDIO ----------
+    function renderAddStudio(main) {
+      if (state.folders.length === 0) {
+        main.innerHTML = `
+          <div class="card-surface rounded-2xl p-8 text-center">
+            <h2 class="text-lg font-bold mb-2">Pehle ek Subject Folder banayein</h2>
+            <p class="text-sm mb-4" style="color: var(--text-muted)">Topic save karne ke liye kam se kam ek folder chahiye.</p>
+            <button onclick="openFolderModal()" class="px-5 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold">+ Create Folder</button>
+          </div>
+        `;
+        return;
+      }
+
+      const defaultFld = state.selectedFolderId && state.folders.some(f => f.id === state.selectedFolderId)
+        ? state.selectedFolderId
+        : state.folders[0].id;
+
+      main.innerHTML = `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-2xl font-extrabold">Add Weak Topic</h2>
+            <p class="text-sm" style="color: var(--text-muted)">Photo ya messy notes ko simple structured revision cards mein badlein</p>
+          </div>
+
+          ${state.addDraft ? renderAddDraftPreview(defaultFld) : `
+            <!-- Mode Tabs -->
+            <div class="grid grid-cols-3 gap-2 p-1 rounded-2xl card-surface">
+              ${[
+                { id: 'photo', label: '📷 Photo / Cam' },
+                { id: 'text', label: '📝 Paste Text' },
+                { id: 'manual', label: '✍️ Manual' }
+              ].map(m => `
+                <button onclick="state.addMode='${m.id}'; state.addErrorBanner=null; render();" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
+                  state.addMode === m.id ? 'bg-brand-600 text-white shadow-sm' : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                }">${m.label}</button>
+              `).join('')}
+            </div>
+
+            ${state.addErrorBanner ? `
+              <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-xs text-amber-900 dark:text-amber-200 space-y-2">
+                <p><strong>⚠️ AI unavailable / fallback ready:</strong> ${escapeHtml(state.addErrorBanner)}</p>
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="runLocalFormatter()" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-semibold">Use Local Smart Formatter</button>
+                  <button onclick="copyAIPrompt()" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border font-semibold">Copy Prompt for Gemini/Claude</button>
+                  <button onclick="openPasteJsonModal()" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border font-semibold">Paste AI JSON</button>
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- Options Card -->
+            <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold mb-1.5">Subject Folder</label>
+                  <select id="addFolderId" class="w-full px-3.5 py-2.5 rounded-xl border card-surface text-sm" style="border-color: var(--border-color)">
+                    ${state.folders.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === defaultFld ? 'selected' : ''}>${escapeHtml(f.emoji)} ${escapeHtml(f.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1.5">Explanation Language</label>
+                  <select id="addLang" class="w-full px-3.5 py-2.5 rounded-xl border card-surface text-sm" style="border-color: var(--border-color)">
+                    <option value="Hinglish Easy">Hinglish Easy (Recommended)</option>
+                    <option value="Simple English">Simple English</option>
+                    <option value="Hindi">Hindi</option>
+                  </select>
+                </div>
+              </div>
+
+              ${state.addMode === 'photo' ? `
+                <div>
+                  <label class="block text-xs font-semibold mb-2">Upload Photo or Capture Note</label>
+                  <div class="flex flex-wrap gap-2">
+                    <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-50 dark:bg-indigo-950/60 text-brand-700 dark:text-indigo-300 border border-brand-200 dark:border-indigo-800 text-sm font-semibold cursor-pointer">
+                      📷 Take Photo
+                      <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)" />
+                    </label>
+                    <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl card-surface text-sm font-semibold cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800">
+                      🖼️ Choose from Gallery
+                      <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+                    </label>
+                  </div>
+                  ${state.addImageDataUrl ? `
+                    <div class="mt-3 relative inline-block">
+                      <img src="${state.addImageDataUrl}" alt="Preview" class="max-h-56 rounded-xl border shadow-sm" />
+                      <button onclick="state.addImageDataUrl=null; render();" class="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-rose-600 text-white text-xs font-bold shadow">✕</button>
+                    </div>
+                  ` : ''}
+                  <textarea id="addExtraText" rows="2" placeholder="Optional: koi extra hint ya note add karein (e.g., ye formula samajh nahi aa raha)" class="w-full mt-3 px-3.5 py-2.5 rounded-xl border bg-transparent text-sm" style="border-color: var(--border-color)">${escapeHtml(state.addRawText)}</textarea>
+                </div>
+              ` : ''}
+
+              ${state.addMode === 'text' ? `
+                <div>
+                  <label class="block text-xs font-semibold mb-1.5">Paste Book Excerpt / Notes / PDF Text</label>
+                  <textarea id="addRawTextarea" rows="7" oninput="state.addRawText=this.value" placeholder="Yahan messy notes, rule, formula ya paragraph paste karein..." class="w-full px-3.5 py-2.5 rounded-xl border bg-transparent text-sm" style="border-color: var(--border-color)">${escapeHtml(state.addRawText)}</textarea>
+                </div>
+              ` : ''}
+
+              ${state.addMode !== 'manual' ? `
+                <div>
+                  <label class="block text-xs font-semibold mb-1.5">Custom Instruction (Optional)</label>
+                  <input id="addInstruction" type="text" placeholder="e.g., Make it super easy with a memory trick" class="w-full px-3.5 py-2.5 rounded-xl border bg-transparent text-sm" style="border-color: var(--border-color)" />
+                </div>
+
+                <div class="flex flex-wrap gap-2.5 pt-1">
+                  <button onclick="runAIStructure()" ${state.addLoading ? 'disabled' : ''} class="flex-1 min-w-[200px] py-3 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-sm font-bold shadow-sm transition">
+                    ${state.addLoading ? '⏳ Structuring Notes...' : '✨ Structure with AI'}
+                  </button>
+                  <button onclick="runLocalFormatter()" class="px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold">Quick Offline Format</button>
+                </div>
+                <div class="flex flex-wrap gap-2 text-xs pt-1">
+                  <button onclick="copyAIPrompt()" class="underline text-brand-600 dark:text-indigo-400">Copy Ready Prompt</button>
+                  <span>•</span>
+                  <button onclick="openPasteJsonModal()" class="underline text-brand-600 dark:text-indigo-400">Paste AI JSON Manually</button>
+                </div>
+              ` : `
+                <button onclick="createBlankDraft()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Open Blank Structured Card →</button>
+              `}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    async function handleImageUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        showToast('Compressing photo...', 'info');
+        const compressed = await compressImageFile(file, 1024, 0.72);
+        state.addImageDataUrl = compressed;
+        showToast('Photo ready!', 'success');
+        render();
+      } catch (err) {
+        showToast('Could not load photo', 'error');
+      }
+    }
+
+    function createBlankDraft() {
+      const fldId = document.getElementById('addFolderId')?.value || state.folders[0]?.id;
+      state.addDraft = {
+        folderId: fldId,
+        title: '',
+        subtopic: '',
+        status: 'weak',
+        simpleSummary: '',
+        keyPoints: [''],
+        rulesOrFormulas: [],
+        commonMistakes: [],
+        examples: [],
+        memoryTrick: '',
+        flashcards: [],
+        uncertaintyNote: ''
+      };
+      render();
+    }
+
+    function runLocalFormatter() {
+      const fldId = document.getElementById('addFolderId')?.value || state.folders[0]?.id;
+      const folder = state.folders.find(f => f.id === fldId);
+      const raw = (document.getElementById('addRawTextarea')?.value || document.getElementById('addExtraText')?.value || state.addRawText || '').trim();
+      const formatted = localSmartFormat(raw, folder?.name || 'Study');
+      state.addDraft = { ...formatted, folderId: fldId, status: 'weak' };
+      state.addErrorBanner = null;
+      showToast('Formatted locally! Review & edit below.', 'success');
+      render();
+    }
+
+    function copyAIPrompt() {
+      const lang = document.getElementById('addLang')?.value || 'Hinglish Easy';
+      const raw = (document.getElementById('addRawTextarea')?.value || document.getElementById('addExtraText')?.value || state.addRawText || '[PASTE YOUR NOTES OR ATTACH PHOTO]').trim();
+      const prompt = `Convert the following study content into a clean, accurate, beginner-friendly JSON object in "${lang}".
+Return ONLY valid JSON with these exact keys:
+{
+  "title": "short clear title",
+  "subtopic": "subtopic or chapter",
+  "simpleSummary": "easy 2-3 line explanation",
+  "keyPoints": ["point 1", "point 2"],
+  "rulesOrFormulas": ["rule or formula"],
+  "commonMistakes": ["exam trap or mistake"],
+  "examples": ["clear example"],
+  "memoryTrick": "short mnemonic/trick",
+  "flashcards": [{"front": "question", "back": "answer"}],
+  "uncertaintyNote": "mention if anything is blurry or unclear, else empty string"
+}
+
+CONTENT:
+${raw}`;
+      copyText(prompt, 'Prompt copied! Paste in Gemini/Claude.');
+    }
+
+    function openPasteJsonModal() {
+      openModal(`
+        <h3 class="text-lg font-bold mb-2">Paste AI JSON</h3>
+        <p class="text-xs mb-3" style="color: var(--text-muted)">Gemini ya Claude se mila JSON yahan paste karein:</p>
+        <textarea id="pasteJsonInput" rows="8" placeholder='{"title":"...","simpleSummary":"..."}' class="w-full px-3 py-2 rounded-xl border bg-transparent text-xs font-mono" style="border-color: var(--border-color)"></textarea>
+        <div class="flex justify-end gap-2 mt-3">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800">Cancel</button>
+          <button onclick="importPastedJson()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 text-white">Load Preview</button>
+        </div>
+      `);
+    }
+
+    function importPastedJson() {
+      try {
+        const raw = document.getElementById('pasteJsonInput').value;
+        const parsed = parseJsonFromAI(raw);
+        const fldId = document.getElementById('addFolderId')?.value || state.folders[0]?.id;
+        state.addDraft = {
+          folderId: fldId,
+          status: 'weak',
+          title: parsed.title || 'Imported Topic',
+          subtopic: parsed.subtopic || '',
+          simpleSummary: parsed.simpleSummary || '',
+          keyPoints: Array.isArray(parsed.keyPoints) ? parsed.keyPoints : [],
+          rulesOrFormulas: Array.isArray(parsed.rulesOrFormulas) ? parsed.rulesOrFormulas : [],
+          commonMistakes: Array.isArray(parsed.commonMistakes) ? parsed.commonMistakes : [],
+          examples: Array.isArray(parsed.examples) ? parsed.examples : [],
+          memoryTrick: parsed.memoryTrick || '',
+          flashcards: Array.isArray(parsed.flashcards) ? parsed.flashcards : [],
+          uncertaintyNote: parsed.uncertaintyNote || ''
+        };
+        closeModal();
+        state.addErrorBanner = null;
+        showToast('JSON loaded! Edit & Save below.', 'success');
+        render();
+      } catch (err) {
+        showToast('Invalid JSON format — please check', 'error');
+      }
+    }
+
+    async function runAIStructure() {
+      const fldId = document.getElementById('addFolderId')?.value || state.folders[0]?.id;
+      const folder = state.folders.find(f => f.id === fldId);
+      const lang = document.getElementById('addLang')?.value || 'Hinglish Easy';
+      const instruction = (document.getElementById('addInstruction')?.value || '').trim();
+      const rawText = (document.getElementById('addRawTextarea')?.value || document.getElementById('addExtraText')?.value || state.addRawText || '').trim();
+      state.addRawText = rawText;
+
+      if (!rawText && !state.addImageDataUrl) {
+        return showToast('Please upload a photo or paste text first', 'warning');
+      }
+
+      state.addLoading = true;
+      state.addErrorBanner = null;
+      render();
+
+      const parts = [];
+      parts.push({
+        text: `Subject: ${folder?.name || 'General'}.
+Language for explanation: ${lang}.
+${instruction ? `User Instruction: ${instruction}` : ''}
+Analyze the provided text/photo carefully and convert it into accurate, easy-to-revise structured notes.
+If the photo is blurry, cropped, or text is ambiguous, clearly note it in "uncertaintyNote". Do NOT invent missing facts.
+${rawText ? `\nRAW TEXT:\n${rawText}` : ''}`
+      });
+
+      if (state.addImageDataUrl) {
+        const base64 = state.addImageDataUrl.split(',')[1];
+        parts.push({ inlineData: { mimeType: 'image/jpeg', data: base64 } });
+      }
+
+      const schema = {
+        type: 'OBJECT',
+        properties: {
+          title: { type: 'STRING' },
+          subtopic: { type: 'STRING' },
+          simpleSummary: { type: 'STRING' },
+          keyPoints: { type: 'ARRAY', items: { type: 'STRING' } },
+          rulesOrFormulas: { type: 'ARRAY', items: { type: 'STRING' } },
+          commonMistakes: { type: 'ARRAY', items: { type: 'STRING' } },
+          examples: { type: 'ARRAY', items: { type: 'STRING' } },
+          memoryTrick: { type: 'STRING' },
+          flashcards: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: { front: { type: 'STRING' }, back: { type: 'STRING' } },
+              required: ['front', 'back']
+            }
+          },
+          uncertaintyNote: { type: 'STRING' }
+        },
+        required: ['title', 'simpleSummary', 'keyPoints', 'rulesOrFormulas', 'commonMistakes', 'examples', 'memoryTrick', 'flashcards', 'uncertaintyNote']
+      };
+
+      try {
+        const respText = await callGeminiAPI({
+          parts,
+          systemInstruction: 'You are an expert, accurate Indian competitive-exam tutor. Return strictly valid JSON matching the schema. Keep explanations concise, crystal clear, and error-free.',
+          responseSchema: schema
+        });
+        const parsed = parseJsonFromAI(respText);
+        state.addDraft = {
+          folderId: fldId,
+          status: 'weak',
+          title: parsed.title || 'Structured Topic',
+          subtopic: parsed.subtopic || '',
+          simpleSummary: parsed.simpleSummary || '',
+          keyPoints: parsed.keyPoints || [],
+          rulesOrFormulas: parsed.rulesOrFormulas || [],
+          commonMistakes: parsed.commonMistakes || [],
+          examples: parsed.examples || [],
+          memoryTrick: parsed.memoryTrick || '',
+          flashcards: parsed.flashcards || [],
+          uncertaintyNote: parsed.uncertaintyNote || ''
+        };
+        showToast('Notes structured! Review & save.', 'success');
+      } catch (err) {
+        state.addErrorBanner = 'Gemini API abhi connect nahi ho paya (offline ya API key missing). Aap Local Smart Formatter ya Copy Prompt use kar sakte hain.';
+        showToast('API unavailable — fallback options shown', 'warning');
+      } finally {
+        state.addLoading = false;
+        render();
+      }
+    }
+
+    function renderAddDraftPreview(defaultFld) {
+      const d = state.addDraft;
+      return `
+        <div class="card-surface rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base">Editable Preview — Review & Save</h3>
+            <button onclick="state.addDraft=null; render();" class="text-xs text-rose-500 font-semibold">Discard</button>
+          </div>
+          ${d.uncertaintyNote ? `
+            <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-xs text-amber-900 dark:text-amber-200">
+              <strong>⚠️ Check Note:</strong> ${escapeHtml(d.uncertaintyNote)}
+            </div>
+          ` : ''}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Folder</label>
+              <select id="draftFolder" class="w-full px-3 py-2 rounded-xl border card-surface" style="border-color: var(--border-color)">
+                ${state.folders.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === (d.folderId || defaultFld) ? 'selected' : ''}>${escapeHtml(f.emoji)} ${escapeHtml(f.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Status</label>
+              <select id="draftStatus" class="w-full px-3 py-2 rounded-xl border card-surface" style="border-color: var(--border-color)">
+                <option value="weak" ${d.status === 'weak' ? 'selected' : ''}>Weak</option>
+                <option value="learning" ${d.status === 'learning' ? 'selected' : ''}>Learning</option>
+                <option value="strong" ${d.status === 'strong' ? 'selected' : ''}>Strong</option>
+              </select>
+            </div>
+          </div>
+          <div class="space-y-3 text-sm">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Title</label>
+              <input id="draftTitle" type="text" value="${escapeHtml(d.title)}" placeholder="Topic title" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Subtopic / Tag</label>
+              <input id="draftSubtopic" type="text" value="${escapeHtml(d.subtopic || '')}" placeholder="e.g., Chapter / Concept" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Simple Summary</label>
+              <textarea id="draftSummary" rows="3" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)">${escapeHtml(d.simpleSummary || '')}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Key Points (one per line)</label>
+              <textarea id="draftKeyPoints" rows="3" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)">${escapeHtml((d.keyPoints || []).join('\n'))}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Rules / Formulas / Shortcuts (one per line)</label>
+              <textarea id="draftRules" rows="2" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)">${escapeHtml((d.rulesOrFormulas || []).join('\n'))}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Common Mistakes / Traps (one per line)</label>
+              <textarea id="draftMistakes" rows="2" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)">${escapeHtml((d.commonMistakes || []).join('\n'))}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Examples (one per line)</label>
+              <textarea id="draftExamples" rows="2" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)">${escapeHtml((d.examples || []).join('\n'))}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Memory Trick</label>
+              <input id="draftTrick" type="text" value="${escapeHtml(d.memoryTrick || '')}" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)" />
+            </div>
+          </div>
+          <button onclick="saveDraftTopic()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm">Save to Folder ✓</button>
+        </div>
+      `;
+    }
+
+    async function saveDraftTopic() {
+      const toLines = (id) => document.getElementById(id).value.split('\n').map(l => l.trim()).filter(Boolean);
+      const title = document.getElementById('draftTitle').value.trim();
+      if (!title) return showToast('Please enter a title', 'warning');
+
+      const folderId = document.getElementById('draftFolder').value;
+      const newTopic = {
+        id: uid('top'),
+        folderId,
+        title,
+        subtopic: document.getElementById('draftSubtopic').value.trim(),
+        status: document.getElementById('draftStatus').value,
+        pinned: false,
+        verified: false,
+        mistakeCount: 0,
+        mistakeTags: [],
+        nextReviewDate: todayISO(),
+        lastRevisedAt: null,
+        createdAt: todayISO(),
+        simpleSummary: document.getElementById('draftSummary').value.trim(),
+        keyPoints: toLines('draftKeyPoints'),
+        rulesOrFormulas: toLines('draftRules'),
+        commonMistakes: toLines('draftMistakes'),
+        examples: toLines('draftExamples'),
+        memoryTrick: document.getElementById('draftTrick').value.trim(),
+        flashcards: state.addDraft.flashcards || [],
+        uncertaintyNote: state.addDraft.uncertaintyNote || '',
+        originalText: state.addRawText || '',
+        photoDataUrl: state.addImageDataUrl || null
+      };
+
+      state.topics.unshift(newTopic);
+      await Storage.set('topics', state.topics);
+      updateStreak();
+      state.addDraft = null;
+      state.addRawText = '';
+      state.addImageDataUrl = null;
+      showToast('Saved to folder!', 'success');
+      navigate('topic', { topicId: newTopic.id });
+    }
+
+    // ---------- 5. QUIZ GENERATOR, AUDIT & MISTAKE RETRY ----------
+    function startSingleTopicQuiz(topicId) {
+      state.quizMode = 'setup';
+      state._preselectedQuizScope = `topic:${topicId}`;
+      navigate('quiz');
+    }
+
+    function startQuickFolderQuiz(folderId) {
+      state.quizMode = 'setup';
+      state._preselectedQuizScope = `folder:${folderId}`;
+      navigate('quiz');
+    }
+
+    function renderQuizView(main) {
+      if (state.quizMode === 'running') return renderQuizRunner(main);
+      if (state.quizMode === 'result') return renderQuizResult(main);
+      if (state.quizMode === 'history') return renderQuizHistory(main);
+
+      const scopeVal = state._preselectedQuizScope || 'weak_all';
+      main.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-2xl font-extrabold">Error-Free Quiz Studio</h2>
+              <p class="text-sm" style="color: var(--text-muted)">Apne saved notes se verified MCQs aur Mistake Retry Bank</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="openAddManualMcqModal()" class="px-3.5 py-2 rounded-xl card-surface text-xs font-semibold">+ Add Manual MCQ</button>
+              <button onclick="state.quizMode='history'; render();" class="px-3.5 py-2 rounded-xl card-surface text-xs font-semibold">Saved Quizzes (${state.quizzes.length})</button>
+            </div>
+          </div>
+
+          <!-- Mistake Retry Bank Summary -->
+          <div class="card-surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-rose-500">
+            <div>
+              <h3 class="font-bold text-sm">Mistake Retry Bank</h3>
+              <p class="text-xs" style="color: var(--text-muted)">${state.mistakes.length} wrong question${state.mistakes.length !== 1 ? 's' : ''} saved for retry</p>
+            </div>
+            <button onclick="startMistakeRetryQuiz()" ${state.mistakes.length === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white text-xs font-semibold">Retry Mistakes →</button>
+          </div>
+
+          <!-- Quiz Setup Card -->
+          <div class="card-surface rounded-2xl p-5 space-y-4">
+            <h3 class="font-bold text-base">Generate New Quiz</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold mb-1.5">Quiz Scope</label>
+                <select id="qzScope" class="w-full px-3.5 py-2.5 rounded-xl border card-surface" style="border-color: var(--border-color)">
+                  <option value="weak_all" ${scopeVal === 'weak_all' ? 'selected' : ''}>All Weak Topics (${state.topics.filter(t => t.status === 'weak').length})</option>
+                  <option value="all" ${scopeVal === 'all' ? 'selected' : ''}>All Topics (${state.topics.length})</option>
+                  <optgroup label="Subject Folders">
+                    ${state.folders.map(f => `<option value="folder:${escapeHtml(f.id)}" ${scopeVal === 'folder:' + f.id ? 'selected' : ''}>${escapeHtml(f.emoji)} ${escapeHtml(f.name)}</option>`).join('')}
+                  </optgroup>
+                  <optgroup label="Single Topic">
+                    ${state.topics.map(t => `<option value="topic:${escapeHtml(t.id)}" ${scopeVal === 'topic:' + t.id ? 'selected' : ''}>📄 ${escapeHtml(t.title)}</option>`).join('')}
+                  </optgroup>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1.5">Question Count</label>
+                <select id="qzCount" class="w-full px-3.5 py-2.5 rounded-xl border card-surface" style="border-color: var(--border-color)">
+                  <option value="5">5 Questions</option>
+                  <option value="10">10 Questions</option>
+                  <option value="15">15 Questions</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1.5">Difficulty</label>
+                <select id="qzDiff" class="w-full px-3.5 py-2.5 rounded-xl border card-surface" style="border-color: var(--border-color)">
+                  <option value="Easy">Easy (Concept Check)</option>
+                  <option value="Exam Level" selected>Exam Level</option>
+                  <option value="Mixed">Mixed</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1.5">Language</label>
+                <select id="qzLang" class="w-full px-3.5 py-2.5 rounded-xl border card-surface" style="border-color: var(--border-color)">
+                  <option value="Hinglish Easy">Hinglish Easy</option>
+                  <option value="Simple English">Simple English</option>
+                  <option value="Hindi">Hindi</option>
+                </select>
+              </div>
+              <div class="flex items-end">
+                <label class="inline-flex items-center gap-2 text-sm font-medium cursor-pointer pb-2">
+                  <input type="checkbox" id="qzTimer" class="w-4 h-4 accent-brand-600 rounded" />
+                  <span>Enable Exam Timer</span>
+                </label>
+              </div>
+            </div>
+            <button id="qzGenBtn" onclick="generateQuiz()" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm">✨ Generate & Audit Quiz</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function getTopicsForScope(scope) {
+      if (scope === 'all') return state.topics;
+      if (scope === 'weak_all') return state.topics.filter(t => t.status === 'weak');
+      if (scope.startsWith('folder:')) {
+        const fid = scope.slice(7);
+        return state.topics.filter(t => t.folderId === fid);
+      }
+      if (scope.startsWith('topic:')) {
+        const tid = scope.slice(6);
+        return state.topics.filter(t => t.id === tid);
+      }
+      return state.topics;
+    }
+
+    function buildOfflineFallbackQuestions(topics, count) {
+      const qs = [];
+      topics.forEach(t => {
+        (t.flashcards || []).forEach(fc => {
+          if (qs.length < count) {
+            qs.push({
+              id: uid('q'),
+              topicId: t.id,
+              question: fc.front,
+              options: [
+                fc.back,
+                'Ye option sahi nahi hai (check notes)',
+                'None of the above',
+                'Cannot be determined from notes'
+              ],
+              correctIndex: 0,
+              explanation: `Based on your saved note "${t.title}": ${fc.back}`
+            });
+          }
+        });
+      });
+      return qs;
+    }
+
+    async function generateQuiz() {
+      const scope = document.getElementById('qzScope').value;
+      const count = parseInt(document.getElementById('qzCount').value, 10) || 5;
+      const diff = document.getElementById('qzDiff').value;
+      const lang = document.getElementById('qzLang').value;
+      const useTimer = document.getElementById('qzTimer').checked;
+
+      const topics = getTopicsForScope(scope);
+      if (topics.length === 0) return showToast('Selected scope mein koi topic nahi hai', 'warning');
+
+      const btn = document.getElementById('qzGenBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Generating & Auditing MCQs...'; }
+
+      const notesContext = topics.slice(0, 8).map(t => (
+        `TOPIC_ID: ${t.id}\nTITLE: ${t.title}\nSUMMARY: ${t.simpleSummary}\nKEY_POINTS: ${(t.keyPoints || []).join(' | ')}\nRULES: ${(t.rulesOrFormulas || []).join(' | ')}\nMISTAKES: ${(t.commonMistakes || []).join(' | ')}\nEXAMPLES: ${(t.examples || []).join(' | ')}`
+      )).join('\n\n---\n\n');
+
+      const schema = {
+        type: 'OBJECT',
+        properties: {
+          title: { type: 'STRING' },
+          questions: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                topicId: { type: 'STRING' },
+                question: { type: 'STRING' },
+                options: { type: 'ARRAY', items: { type: 'STRING' } },
+                correctIndex: { type: 'INTEGER' },
+                explanation: { type: 'STRING' }
+              },
+              required: ['question', 'options', 'correctIndex', 'explanation']
+            }
+          }
+        },
+        required: ['title', 'questions']
+      };
+
+      try {
+        const respText = await callGeminiAPI({
+          parts: [{
+            text: `Generate exactly ${count} error-free multiple-choice questions (${diff}, language: ${lang}) grounded STRICTLY in these saved study notes. Do NOT hallucinate outside facts. Every question must have exactly 4 unique non-empty options, a verified correctIndex (0-3) that matches the explanation accurately.\n\n${notesContext}`
+          }],
+          systemInstruction: 'You are a meticulous competitive exam question setter. Double check that correctIndex exactly matches the right option and explanation.',
+          responseSchema: schema
+        });
+        const parsed = parseJsonFromAI(respText);
+        const rawQs = (parsed.questions || []).map(q => ({ ...q, id: uid('q'), topicId: q.topicId || topics[0].id }));
+        const { audited, passedCount, total } = auditQuestions(rawQs);
+
+        const quizObj = {
+          id: uid('qz'),
+          title: parsed.title || 'Practice Quiz',
+          createdAt: todayISO(),
+          useTimer,
+          auditBadge: `Format Audit Passed: ${passedCount}/${total}`,
+          questions: audited
+        };
+        state.quizzes.unshift(quizObj);
+        await Storage.set('quizzes', state.quizzes);
+        startQuizObject(quizObj);
+      } catch (err) {
+        const fallbackQs = buildOfflineFallbackQuestions(topics, count);
+        if (fallbackQs.length > 0) {
+          const { audited, passedCount, total } = auditQuestions(fallbackQs);
+          const quizObj = {
+            id: uid('qz'),
+            title: 'Offline Flashcard Quiz',
+            createdAt: todayISO(),
+            useTimer,
+            auditBadge: `Offline Audit: ${passedCount}/${total}`,
+            questions: audited
+          };
+          state.quizzes.unshift(quizObj);
+          await Storage.set('quizzes', state.quizzes);
+          showToast('API offline — generated quick quiz from saved flashcards!', 'warning');
+          startQuizObject(quizObj);
+        } else {
+          showToast('API unavailable and no flashcards found. Add manual MCQs!', 'error');
+          if (btn) { btn.disabled = false; btn.textContent = '✨ Generate & Audit Quiz'; }
+        }
+      }
+    }
+
+    function startMistakeRetryQuiz() {
+      if (state.mistakes.length === 0) return;
+      const quizObj = {
+        id: 'qz_retry_' + Date.now(),
+        title: 'Mistake Retry Bank Quiz',
+        createdAt: todayISO(),
+        useTimer: false,
+        isRetry: true,
+        auditBadge: `Retry Bank: ${state.mistakes.length} Qs`,
+        questions: state.mistakes.map(m => ({ ...m }))
+      };
+      startQuizObject(quizObj);
+    }
+
+    function startQuizObject(quizObj) {
+      state.activeQuiz = quizObj;
+      state.quizIndex = 0;
+      state.quizAnswers = [];
+      state.quizTimerSec = 0;
+      state.quizMode = 'running';
+      if (state.quizTimerInterval) clearInterval(state.quizTimerInterval);
+      if (quizObj.useTimer) {
+        state.quizTimerInterval = setInterval(() => {
+          state.quizTimerSec++;
+          const el = document.getElementById('quizTimerDisplay');
+          if (el) el.textContent = formatTimer(state.quizTimerSec);
+        }, 1000);
+      }
+      render();
+    }
+
+    function formatTimer(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = (sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function renderQuizRunner(main) {
+      const qz = state.activeQuiz;
+      const q = qz.questions[state.quizIndex];
+      const ans = state.quizAnswers[state.quizIndex];
+      const letters = ['A', 'B', 'C', 'D'];
+
+      main.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-lg">${escapeHtml(qz.title)}</h2>
+              <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 mt-0.5">✓ ${escapeHtml(qz.auditBadge || 'Audited')}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              ${qz.useTimer ? `<span id="quizTimerDisplay" class="px-3 py-1 rounded-xl card-surface text-xs font-mono font-bold">${formatTimer(state.quizTimerSec)}</span>` : ''}
+              <button onclick="openEditQuestionModal('${escapeHtml(qz.id)}', ${state.quizIndex})" class="px-3 py-1.5 rounded-xl card-surface text-xs font-semibold">Edit Q</button>
+              <button onclick="state.quizMode='setup'; render();" class="px-3 py-1.5 rounded-xl card-surface text-xs font-semibold text-rose-500">Exit</button>
+            </div>
+          </div>
+
+          <!-- Progress -->
+          <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+            <div class="h-full bg-brand-600 transition-all" style="width:${Math.round(((state.quizIndex + 1) / qz.questions.length) * 100)}%"></div>
+          </div>
+
+          <!-- Question Card -->
+          <div class="card-surface rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between text-xs font-semibold" style="color: var(--text-muted)">
+              <span>Question ${state.quizIndex + 1} of ${qz.questions.length}</span>
+              ${(q._auditIssues || []).length ? `<span class="text-amber-600">⚠️ Check format</span>` : ''}
+            </div>
+            <p class="text-base md:text-lg font-bold leading-snug">${escapeHtml(q.question)}</p>
+
+            <div class="space-y-2.5">
+              ${q.options.map((opt, idx) => {
+                let cls = 'card-surface hover:bg-slate-50 dark:hover:bg-slate-800';
+                if (ans) {
+                  if (idx === q.correctIndex) cls = 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-800 dark:text-emerald-200';
+                  else if (idx === ans.selected && !ans.isCorrect) cls = 'bg-rose-50 dark:bg-rose-950/60 border-rose-500 text-rose-800 dark:text-rose-200';
+                }
+                return `
+                  <button ${ans ? 'disabled' : ''} onclick="answerCurrentQuestion(${idx})" class="w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3 ${cls}">
+                    <span class="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center shrink-0">${letters[idx]}</span>
+                    <span class="text-sm font-medium">${escapeHtml(opt)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${ans ? `
+              <div class="p-4 rounded-xl ${ans.isCorrect ? 'bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800' : 'bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800'} space-y-2">
+                <p class="text-sm font-bold">${ans.isCorrect ? '✅ Sahi Jawab!' : '❌ Galat Jawab — Added to Mistake Retry Bank'}</p>
+                <p class="text-xs md:text-sm leading-relaxed">${escapeHtml(q.explanation)}</p>
+                ${!ans.isCorrect ? `
+                  <div class="pt-1 flex flex-wrap gap-1.5">
+                    ${MISTAKE_TAGS.map(tag => `
+                      <button onclick="tagQuizMistake('${escapeHtml(tag)}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border ${ans.mistakeTag === tag ? 'bg-rose-600 text-white border-rose-600' : 'bg-white dark:bg-slate-800'}">${escapeHtml(tag)}</button>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+              <div class="flex justify-end pt-1">
+                <button onclick="nextQuizQuestion()" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold">
+                  ${state.quizIndex < qz.questions.length - 1 ? 'Next Question →' : 'View Scorecard →'}
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    async function answerCurrentQuestion(selectedIdx) {
+      const qz = state.activeQuiz;
+      const q = qz.questions[state.quizIndex];
+      const isCorrect = selectedIdx === q.correctIndex;
+      state.quizAnswers[state.quizIndex] = { selected: selectedIdx, isCorrect, mistakeTag: null };
+
+      state.meta.totalQuizAnswered = (state.meta.totalQuizAnswered || 0) + 1;
+      if (isCorrect) state.meta.totalQuizCorrect = (state.meta.totalQuizCorrect || 0) + 1;
+      updateStreak();
+
+      if (!isCorrect) {
+        if (!state.mistakes.some(m => m.question === q.question)) {
+          state.mistakes.unshift({ ...q, savedAt: todayISO() });
+        }
+        const t = state.topics.find(x => x.id === q.topicId);
+        if (t) t.mistakeCount = (t.mistakeCount || 0) + 1;
+      } else if (qz.isRetry) {
+        // Clear mastered retry item when answered correctly
+        state.mistakes = state.mistakes.filter(m => m.question !== q.question);
+      }
+
+      await persistAll();
+      render();
+    }
+
+    function tagQuizMistake(tag) {
+      const ans = state.quizAnswers[state.quizIndex];
+      if (!ans) return;
+      ans.mistakeTag = tag;
+      render();
+    }
+
+    function nextQuizQuestion() {
+      if (state.quizIndex < state.activeQuiz.questions.length - 1) {
+        state.quizIndex++;
+        render();
+      } else {
+        if (state.quizTimerInterval) {
+          clearInterval(state.quizTimerInterval);
+          state.quizTimerInterval = null;
+        }
+        state.quizMode = 'result';
+        render();
+      }
+    }
+
+    function renderQuizResult(main) {
+      const qz = state.activeQuiz;
+      const total = qz.questions.length;
+      const correct = state.quizAnswers.filter(a => a && a.isCorrect).length;
+      const acc = total ? Math.round((correct / total) * 100) : 0;
+      const rec = acc < 60 ? 'Recommended Status: Weak (Revise again soon)' : (acc < 85 ? 'Recommended Status: Learning' : 'Recommended Status: Strong! 🎉');
+
+      main.innerHTML = `
+        <div class="space-y-5">
+          <div class="card-surface rounded-2xl p-6 text-center space-y-2">
+            <h2 class="text-2xl font-extrabold">Quiz Scorecard</h2>
+            <p class="text-4xl font-extrabold text-brand-600 dark:text-indigo-400 my-2">${correct} / ${total}</p>
+            <p class="text-sm font-semibold">Accuracy: ${acc}% ${qz.useTimer ? `• Time: ${formatTimer(state.quizTimerSec)}` : ''}</p>
+            <p class="text-xs font-medium px-3 py-1 rounded-full inline-block bg-slate-100 dark:bg-slate-800">${rec}</p>
+            <div class="flex flex-wrap justify-center gap-2 pt-3">
+              <button onclick="state.quizMode='setup'; render();" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold">New Quiz</button>
+              <button onclick="navigate('home')" class="px-4 py-2 rounded-xl card-surface text-xs font-semibold">Back to Folders</button>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <h3 class="font-bold text-base">Full Rationale Breakdown</h3>
+            ${qz.questions.map((q, i) => {
+              const a = state.quizAnswers[i];
+              return `
+                <div class="card-surface rounded-2xl p-4 space-y-1.5 border-l-4 ${a?.isCorrect ? 'border-l-emerald-500' : 'border-l-rose-500'}">
+                  <div class="flex items-start justify-between gap-2">
+                    <p class="text-sm font-bold">${i + 1}. ${escapeHtml(q.question)}</p>
+                    <button onclick="openEditQuestionModal('${escapeHtml(qz.id)}', ${i})" class="text-[11px] font-semibold text-brand-600 dark:text-indigo-400 shrink-0">Edit</button>
+                  </div>
+                  <p class="text-xs text-emerald-700 dark:text-emerald-300 font-semibold">Correct: ${escapeHtml(q.options[q.correctIndex])}</p>
+                  <p class="text-xs" style="color: var(--text-muted)">${escapeHtml(q.explanation)}</p>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQuizHistory(main) {
+      main.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xl font-extrabold">Saved Quizzes</h2>
+            <button onclick="state.quizMode='setup'; render();" class="px-3.5 py-2 rounded-xl card-surface text-xs font-semibold">← Back</button>
+          </div>
+          ${state.quizzes.length === 0 ? `<div class="card-surface rounded-2xl p-8 text-center text-sm" style="color: var(--text-muted)">Abhi koi saved quiz nahi hai.</div>` : `
+            <div class="space-y-3">
+              ${state.quizzes.map(qz => `
+                <div class="card-surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h4 class="font-bold text-sm">${escapeHtml(qz.title)}</h4>
+                    <p class="text-xs" style="color: var(--text-muted)">${qz.questions.length} Qs • ${qz.createdAt} • ${escapeHtml(qz.auditBadge || '')}</p>
+                  </div>
+                  <div class="flex gap-2">
+                    <button onclick="startQuizObject(state.quizzes.find(x=>x.id==='${escapeHtml(qz.id)}'))" class="px-3.5 py-1.5 rounded-xl bg-brand-600 text-white text-xs font-semibold">Play</button>
+                    <button onclick="deleteSavedQuiz('${escapeHtml(qz.id)}')" class="px-3 py-1.5 rounded-xl text-rose-500 card-surface text-xs font-semibold">Delete</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    async function deleteSavedQuiz(id) {
+      state.quizzes = state.quizzes.filter(q => q.id !== id);
+      await Storage.set('quizzes', state.quizzes);
+      showToast('Quiz deleted', 'info');
+      render();
+    }
+
+    function openEditQuestionModal(quizId, qIdx) {
+      const qz = (state.activeQuiz && state.activeQuiz.id === quizId)
+        ? state.activeQuiz
+        : state.quizzes.find(x => x.id === quizId);
+      if (!qz) return;
+      const q = qz.questions[qIdx];
+      openModal(`
+        <h3 class="text-lg font-bold mb-3">Edit / Fix Question</h3>
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Question</label>
+            <textarea id="eqStem" rows="2" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)">${escapeHtml(q.question)}</textarea>
+          </div>
+          ${[0,1,2,3].map(i => `
+            <div>
+              <label class="block text-xs font-semibold mb-1">Option ${['A','B','C','D'][i]}</label>
+              <input id="eqOpt${i}" type="text" value="${escapeHtml(q.options[i] || '')}" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)" />
+            </div>
+          `).join('')}
+          <div>
+            <label class="block text-xs font-semibold mb-1">Correct Option</label>
+            <select id="eqCorrect" class="w-full px-3 py-2 rounded-xl border card-surface" style="border-color: var(--border-color)">
+              ${[0,1,2,3].map(i => `<option value="${i}" ${q.correctIndex === i ? 'selected' : ''}>Option ${['A','B','C','D'][i]}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Explanation</label>
+            <textarea id="eqExp" rows="2" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)">${escapeHtml(q.explanation || '')}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm">Cancel</button>
+            <button onclick="saveEditedQuestion('${escapeHtml(quizId)}', ${qIdx})" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold">Save Fix</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function saveEditedQuestion(quizId, qIdx) {
+      const qz = (state.activeQuiz && state.activeQuiz.id === quizId)
+        ? state.activeQuiz
+        : state.quizzes.find(x => x.id === quizId);
+      if (!qz) return;
+      const q = qz.questions[qIdx];
+      q.question = document.getElementById('eqStem').value.trim();
+      q.options = [0,1,2,3].map(i => document.getElementById(`eqOpt${i}`).value.trim());
+      q.correctIndex = parseInt(document.getElementById('eqCorrect').value, 10) || 0;
+      q.explanation = document.getElementById('eqExp').value.trim();
+      q._auditIssues = [];
+      await Storage.set('quizzes', state.quizzes);
+      closeModal();
+      showToast('Question fixed & saved!', 'success');
+      render();
+    }
+
+    function openAddManualMcqModal() {
+      openModal(`
+        <h3 class="text-lg font-bold mb-3">Add Manual MCQ</h3>
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Topic</label>
+            <select id="mmTopic" class="w-full px-3 py-2 rounded-xl border card-surface" style="border-color: var(--border-color)">
+              ${state.topics.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.title)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Question</label>
+            <textarea id="mmStem" rows="2" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)"></textarea>
+          </div>
+          ${[0,1,2,3].map(i => `<input id="mmOpt${i}" type="text" placeholder="Option ${['A','B','C','D'][i]}" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)" />`).join('')}
+          <select id="mmCorrect" class="w-full px-3 py-2 rounded-xl border card-surface" style="border-color: var(--border-color)">
+            ${[0,1,2,3].map(i => `<option value="${i}">Correct: Option ${['A','B','C','D'][i]}</option>`).join('')}
+          </select>
+          <textarea id="mmExp" rows="2" placeholder="Explanation / rationale" class="w-full px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)"></textarea>
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm">Cancel</button>
+            <button onclick="saveManualMcq()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Add to Saved Quiz</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function saveManualMcq() {
+      const q = {
+        id: uid('q'),
+        topicId: document.getElementById('mmTopic').value,
+        question: document.getElementById('mmStem').value.trim(),
+        options: [0,1,2,3].map(i => document.getElementById(`mmOpt${i}`).value.trim()),
+        correctIndex: parseInt(document.getElementById('mmCorrect').value, 10) || 0,
+        explanation: document.getElementById('mmExp').value.trim()
+      };
+      const { audited } = auditQuestions([q]);
+      let bank = state.quizzes.find(x => x.id === 'qz_manual_bank');
+      if (!bank) {
+        bank = { id: 'qz_manual_bank', title: 'My Manual MCQs', createdAt: todayISO(), auditBadge: 'Manual Bank', questions: [] };
+        state.quizzes.unshift(bank);
+      }
+      bank.questions.unshift(audited[0]);
+      await Storage.set('quizzes', state.quizzes);
+      closeModal();
+      showToast('Manual MCQ saved!', 'success');
+      render();
+    }
+
+    // ---------- 6. REVISION, FLASHCARDS & BACKUP ----------
+    function startFolderFlashcards(folderId) {
+      const topics = state.topics.filter(t => t.folderId === folderId);
+      buildFlashcardDeck(topics);
+    }
+
+    function startSingleTopicFlashcards(topicId) {
+      const topic = state.topics.find(t => t.id === topicId);
+      buildFlashcardDeck(topic ? [topic] : []);
+    }
+
+    function buildFlashcardDeck(topics) {
+      const cards = [];
+      topics.forEach(t => {
+        (t.flashcards || []).forEach(fc => cards.push({ ...fc, topicId: t.id, topicTitle: t.title }));
+        if (t.memoryTrick) {
+          cards.push({ front: `Memory Trick for "${t.title}"?`, back: t.memoryTrick, topicId: t.id, topicTitle: t.title });
+        }
+      });
+      if (cards.length === 0) return showToast('No flashcards yet in selected topic(s)', 'warning');
+      state.flashcards = cards;
+      state.fcIndex = 0;
+      state.fcFlipped = false;
+      state.fcActive = true;
+      navigate('revision');
+    }
+
+    function renderRevisionView(main) {
+      if (state.fcActive && state.flashcards.length > 0) {
+        const card = state.flashcards[state.fcIndex];
+        return main.innerHTML = `
+          <div class="space-y-5 max-w-xl mx-auto">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-lg">Flashcard Deck (${state.fcIndex + 1}/${state.flashcards.length})</h2>
+              <button onclick="state.fcActive=false; render();" class="px-3.5 py-1.5 rounded-xl card-surface text-xs font-semibold">Close Deck</button>
+            </div>
+            <div class="perspective cursor-pointer" onclick="state.fcFlipped=!state.fcFlipped; render();">
+              <div class="flip-inner relative w-full min-h-[260px] ${state.fcFlipped ? 'is-flipped' : ''}">
+                <div class="flip-face absolute inset-0 card-surface rounded-3xl p-6 flex flex-col items-center justify-center text-center shadow-sm">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-indigo-400 mb-3">${escapeHtml(card.topicTitle || 'Flashcard')}</span>
+                  <p class="text-lg md:text-xl font-bold">${escapeHtml(card.front)}</p>
+                  <span class="text-xs mt-6" style="color: var(--text-muted)">Tap card to flip ↻</span>
+                </div>
+                <div class="flip-face flip-back absolute inset-0 bg-brand-600 text-white rounded-3xl p-6 flex flex-col items-center justify-center text-center shadow-md">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-200 mb-3">Answer</span>
+                  <p class="text-base md:text-lg font-semibold leading-relaxed">${escapeHtml(card.back)}</p>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button onclick="rateFlashcard('again')" class="py-3 rounded-xl bg-rose-600 text-white text-sm font-bold">Again</button>
+              <button onclick="rateFlashcard('hard')" class="py-3 rounded-xl bg-amber-500 text-white text-sm font-bold">Hard</button>
+              <button onclick="rateFlashcard('easy')" class="py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold">Easy</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const dueQueue = state.topics
+        .filter(t => isDue(t.nextReviewDate) || t.status === 'weak')
+        .sort((a, b) => (b.mistakeCount || 0) - (a.mistakeCount || 0));
+
+      const savedKey = getApiKey();
+      const approxKB = Math.round((JSON.stringify({ f: state.folders, t: state.topics, q: state.quizzes, m: state.mistakes }).length) / 1024);
+
+      main.innerHTML = `
+        <div class="space-y-6">
+          <div>
+            <h2 class="text-2xl font-extrabold">Revision & Backup</h2>
+            <p class="text-sm" style="color: var(--text-muted)">Daily revision queue, flashcards aur safe JSON backup</p>
+          </div>
+
+          <!-- Revision Queue -->
+          <div class="card-surface rounded-2xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-bold text-base">Today's Revision Queue (${dueQueue.length})</h3>
+              <button onclick="buildFlashcardDeck(state.topics.filter(t=>isDue(t.nextReviewDate)||t.status==='weak'))" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Start 5-Min Quick Revision</button>
+            </div>
+            ${dueQueue.length === 0 ? `<p class="text-sm" style="color: var(--text-muted)">🎉 Aaj ke liye sab revise ho chuka hai!</p>` : `
+              <div class="space-y-2">
+                ${dueQueue.slice(0, 6).map(t => `
+                  <div onclick="navigate('topic', { topicId: '${escapeHtml(t.id)}' })" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between gap-2 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <div>
+                      <p class="text-sm font-semibold">${escapeHtml(t.title)}</p>
+                      <p class="text-[11px]" style="color: var(--text-muted)">Due: ${formatShortDate(t.nextReviewDate)} • Mistakes: ${t.mistakeCount || 0}</p>
+                    </div>
+                    ${statusBadge(t.status)}
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Data Backup & Export -->
+          <div class="card-surface rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-base">Backup & Export</h3>
+              <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 font-mono">~${approxKB} KB used</span>
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+              <button onclick="exportBackupJson()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Export Full Backup (.json)</button>
+              <label class="px-4 py-2.5 rounded-xl card-surface text-xs font-semibold cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800">
+                Import Backup (.json)
+                <input type="file" accept=".json" class="hidden" onchange="importBackupJson(event)" />
+              </label>
+              <button onclick="exportAllMarkdown()" class="px-4 py-2.5 rounded-xl card-surface text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">Export Notes (.md)</button>
+            </div>
+          </div>
+
+          <!-- Optional Browser-Only API Key -->
+          <details class="card-surface rounded-2xl p-5">
+            <summary class="font-bold text-sm cursor-pointer">🔑 Optional: Own Gemini API Key (Browser-Only)</summary>
+            <div class="mt-3 space-y-2.5 text-xs">
+              <p style="color: var(--text-muted)">Agar aap ye app GitHub Pages par host kar rahe hain, to apni Gemini API key sirf apne browser (<code>localStorage</code>) mein save kar sakte hain. <strong>Kabhi bhi public GitHub repo mein API key commit ya share mat karna.</strong></p>
+              <div class="flex gap-2">
+                <input id="apiKeyInput" type="password" value="${escapeHtml(savedKey)}" placeholder="AIza..." class="flex-1 px-3 py-2 rounded-xl border bg-transparent" style="border-color: var(--border-color)" />
+                <button onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-brand-600 text-white font-semibold">Save</button>
+              </div>
+              ${savedKey ? `<button onclick="clearApiKey()" class="text-rose-500 underline">Remove saved key</button>` : ''}
+            </div>
+          </details>
+
+          <!-- Reset Demo Data -->
+          <div class="text-right">
+            <button onclick="resetDemoData()" class="text-xs text-rose-500 underline font-medium">Reset to Starter Demo Data</button>
+          </div>
+        </div>
+      `;
+    }
+
+    async function rateFlashcard(rating) {
+      const card = state.flashcards[state.fcIndex];
+      const t = state.topics.find(x => x.id === card?.topicId);
+      if (t) {
+        if (rating === 'easy') { t.status = 'strong'; t.nextReviewDate = addDaysISO(7); }
+        else if (rating === 'hard') { t.status = 'learning'; t.nextReviewDate = addDaysISO(3); }
+        else { t.status = 'weak'; t.nextReviewDate = addDaysISO(1); }
+        await Storage.set('topics', state.topics);
+      }
+      if (state.fcIndex < state.flashcards.length - 1) {
+        state.fcIndex++;
+        state.fcFlipped = false;
+      } else {
+        state.fcActive = false;
+        showToast('Revision deck completed! 🎉', 'success');
+      }
+      render();
+    }
+
+    function exportBackupJson() {
+      const data = {
+        app: 'WeakTopic Hub',
+        exportedAt: new Date().toISOString(),
+        folders: state.folders,
+        topics: state.topics,
+        quizzes: state.quizzes,
+        mistakes: state.mistakes,
+        meta: state.meta
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `weaktopic-hub-backup-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup exported!', 'success');
+    }
+
+    function importBackupJson(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (!Array.isArray(data.folders) || !Array.isArray(data.topics)) {
+            throw new Error('Invalid backup structure');
+          }
+          state.folders = data.folders;
+          state.topics = data.topics;
+          state.quizzes = Array.isArray(data.quizzes) ? data.quizzes : [];
+          state.mistakes = Array.isArray(data.mistakes) ? data.mistakes : [];
+          if (data.meta) state.meta = { ...state.meta, ...data.meta };
+          await persistAll();
+          applyTheme();
+          showToast('Backup imported successfully!', 'success');
+          navigate('home');
+        } catch (err) {
+          showToast('Invalid backup file', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportAllMarkdown() {
+      const parts = state.folders.map(f => {
+        const ts = state.topics.filter(t => t.folderId === f.id);
+        return `# ${f.emoji} ${f.name}\n\n` + ts.map(t => `## ${t.title} [${t.status.toUpperCase()}]\n${t.simpleSummary}\n` + (t.rulesOrFormulas || []).map(r => `- Rule: ${r}`).join('\n')).join('\n\n');
+      });
+      const blob = new Blob([parts.join('\n\n---\n\n')], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `weaktopic-notes-${todayISO()}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Markdown notes exported!', 'success');
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      try {
+        localStorage.setItem('wth_gemini_api_key', key);
+        showToast('API key saved in this browser only!', 'success');
+        render();
+      } catch { showToast('Could not save key', 'error'); }
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem('wth_gemini_api_key');
+      showToast('API key removed', 'info');
+      render();
+    }
+
+    function resetDemoData() {
+      confirmAction('Reset Demo Data?', 'Saara current data replace hokar starter demo folders aur topics wapas aa jayenge.', 'Reset', async () => {
+        const starter = createStarterData();
+        state.folders = starter.folders;
+        state.topics = starter.topics;
+        state.quizzes = [];
+        state.mistakes = [];
+        await persistAll();
+        showToast('Starter demo data restored', 'success');
+        navigate('home');
+      });
+    }
+
+    // ---------- GLOBAL SEARCH ----------
+    function openGlobalSearch() {
+      openModal(`
+        <h3 class="text-lg font-bold mb-3">Search All Notes</h3>
+        <input id="globalSearchInput" type="text" oninput="runGlobalSearch(this.value)" placeholder="Search title, rules, formulas, mistakes..." class="w-full px-3.5 py-2.5 rounded-xl border bg-transparent text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-brand-500" style="border-color: var(--border-color)" />
+        <div id="globalSearchResults" class="space-y-2 max-h-72 overflow-y-auto">
+          <p class="text-xs text-center py-4" style="color: var(--text-muted)">Type to search across all folders...</p>
+        </div>
+      `);
+      setTimeout(() => document.getElementById('globalSearchInput')?.focus(), 80);
+    }
+
+    function runGlobalSearch(q) {
+      const box = document.getElementById('globalSearchResults');
+      const query = (q || '').trim().toLowerCase();
+      if (!query) {
+        box.innerHTML = `<p class="text-xs text-center py-4" style="color: var(--text-muted)">Type to search across all folders...</p>`;
+        return;
+      }
+      const matches = state.topics.filter(t =>
+        (t.title || '').toLowerCase().includes(query) ||
+        (t.simpleSummary || '').toLowerCase().includes(query) ||
+        (t.rulesOrFormulas || []).some(r => r.toLowerCase().includes(query)) ||
+        (t.commonMistakes || []).some(m => m.toLowerCase().includes(query))
+      );
+      if (matches.length === 0) {
+        box.innerHTML = `<p class="text-xs text-center py-4" style="color: var(--text-muted)">No matches found.</p>`;
+        return;
+      }
+      box.innerHTML = matches.map(t => `
+        <div onclick="closeModal(); navigate('topic', { topicId: '${escapeHtml(t.id)}' })" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer flex items-center justify-between gap-2">
+          <div>
+            <p class="text-sm font-semibold">${escapeHtml(t.title)}</p>
+            <p class="text-xs line-clamp-1" style="color: var(--text-muted)">${escapeHtml(t.simpleSummary || '')}</p>
+          </div>
+          ${statusBadge(t.status)}
+        </div>
+      `).join('');
+    }
+
+    // ---------- BOOTSTRAP ----------
+    async function initApp() {
+      await Storage.init();
+      const [folders, topics, quizzes, mistakes, meta] = await Promise.all([
+        Storage.get('folders'),
+        Storage.get('topics'),
+        Storage.get('quizzes'),
+        Storage.get('mistakes'),
+        Storage.get('meta')
+      ]);
+
+      if (!folders || folders.length === 0) {
+        const starter = createStarterData();
+        state.folders = starter.folders;
+        state.topics = starter.topics;
+        state.quizzes = [];
+        state.mistakes = [];
+        await persistAll();
+      } else {
+        state.folders = folders;
+        state.topics = topics || [];
+        state.quizzes = quizzes || [];
+        state.mistakes = mistakes || [];
+      }
+
+      if (meta) state.meta = { ...state.meta, ...meta };
+      applyTheme();
+      updateStreak();
+
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.addEventListener('click', () => navigate(btn.dataset.nav));
+      });
+
+      updateNavHighlight();
+      render();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
